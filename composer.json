@@ -2,9 +2,9 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "faisal-963/linear-cutting-optimizer",
     "type": "project",
-    "description": "Laravel API and Vue 3 app that plans how to cut PVC, aluminium, timber or steel lengths with minimum waste (1D cutting-stock heuristics).",
+    "description": "Laravel API and Vue.js app that plans how to cut PVC, aluminium, timber or steel lengths with minimum waste (1D cutting-stock heuristics).",
     "keywords": ["laravel", "vue", "cutting-stock", "bin-packing", "optimization", "manufacturing"],
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",

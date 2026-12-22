@@ -1,6 +1,6 @@
 # Linear Cutting Optimizer
 
-A Laravel 13 API with a Vue 3 frontend that plans how to cut stock lengths (PVC or aluminium profiles, timber, steel tube) into the pieces a job needs, with as little waste as possible. This is the one-dimensional cutting-stock problem, and it looks the same in every workshop that buys material by the length.
+A Laravel API with a Vue.js frontend that plans how to cut stock lengths (PVC or aluminium profiles, timber, steel tube) into the pieces a job needs, with as little waste as possible. This is the one-dimensional cutting-stock problem, and it looks the same in every workshop that buys material by the length.
 
 The idea comes from production planning for PVC windows, so PVC is the default example and the app includes a small window cut-list helper. The optimiser itself knows nothing about materials.
 
@@ -38,7 +38,7 @@ All data in this repository (demo user, cut lists, window deduction rules) is fi
 - **Per-profile grouping:** a *profile* is any cross-section, such as a window frame, a 45x95 stud or a 40x40 tube. Each one is cut from its own bars.
 - **Window helper (optional module):** for window profiles, generates a cut list from a window type and size, using configurable deduction rules in `config/cutting.php`. The shipped rules are illustrative only (see below).
 - **Saved plans:** authenticated users can save plans (inputs plus result JSON) and list or reopen them, using Laravel Sanctum tokens.
-- **Vue 3 UI in three steps:** material, cut list, plan. The first sample is planned straight away, and a plan is marked as out of date as soon as an input changes.
+- **Vue.js UI in three steps:** material, cut list, plan. The first sample is planned straight away, and a plan is marked as out of date as soon as an input changes.
 - **Bars drawn to scale:** kerf, trim, pieces, reusable offcuts and scrap in their real order, with a dimension line measured from the saw's stop. Every kind of piece has a letter as well as a colour, and each bar can be read with the mouse, a finger or the arrow keys.
 - **Arabic and English**, right to left and left to right, light and dark theme, quick find with Ctrl K.
 - **Printable cutting sheet** in either language, with a box to tick for each bar.
@@ -312,7 +312,7 @@ app/
 └── Policies/CuttingPlanPolicy.php
 config/cutting.php                  # Defaults, limits, material presets, window rules
 lang/                               # en, ar: messages and validation; ar.json: profile and piece names
-resources/js/                       # Vue 3 app (App.vue + components/)
+resources/js/                       # Vue.js app (App.vue + components/)
 ├── job.js                          # State of the current job: inputs, plan, actions
 ├── names.js                        # Keeps profile names in one language when it is switched
 ├── pieces.js                       # Letter and colour for each kind of piece
@@ -347,4 +347,4 @@ Dockerfile, docker-compose.yml, docker/entrypoint.sh
 
 ## License
 
-[MIT](LICENSE). The IBM Plex fonts in `resources/fonts` have their own license, in the same folder.
+Copyright (c) 2026 Faisal Al-Atasi. [All rights reserved](LICENSE): the code is here to read, not to reuse. The IBM Plex fonts in `resources/fonts` have their own license, in the same folder.
