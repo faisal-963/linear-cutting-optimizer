@@ -6,7 +6,7 @@ The idea comes from production planning for PVC windows, so PVC is the default e
 
 You pick a material (or enter your own stock and saw settings) and a cut list, optionally with offcuts already in stock. The app groups the pieces by profile, runs two bin-packing heuristics (First Fit Decreasing and Best Fit Decreasing) for each profile, keeps the better plan and draws every bar to scale: pieces, saw kerf, end trim, reusable offcuts and scrap. Rows can be pasted from Excel, every change can be undone, and the job is still there after a refresh.
 
-Built by **Faisal Al-Atasi**, a backend developer who builds business systems that are accurate, fast and easy to use.
+Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business systems that are accurate, fast and easy to use.
 
 ![Cutting plan for PVC window profiles](docs/screenshots/pvc.jpg)
 
