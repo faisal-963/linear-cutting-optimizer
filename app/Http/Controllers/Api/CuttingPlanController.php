@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StorePlanRequest;
+use App\Http\Resources\CuttingPlanResource;
+use App\Http\Resources\CuttingPlanSummaryResource;
+use App\Models\CuttingPlan;
+use App\Services\Plans\CuttingPlanService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
+
+class CuttingPlanController extends Controller
+{
+    public function __construct(private readonly CuttingPlanService $plans) {}
+
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $plans = $request->user()->cuttingPlans()
+            ->select(['id', 'name', 'new_bars_used', 'waste_percent', 'created_at'])
+            ->latest()->latest('id')
+            ->paginate(20);
+
+        return CuttingPlanSummaryResource::collection($plans);
+    }
+
+    public function store(StorePlanRequest $request): JsonResponse
+    {
+        $plan = $this->plans->create($request->user(), $request->validated('name'), $request->jobInput());
+
+        return (new CuttingPlanResource($plan))->response()->setStatusCode(201);
+    }
+
+    public function show(CuttingPlan $plan): CuttingPlanResource
+    {
+        Gate::authorize('view', $plan);
+
+        return new CuttingPlanResource($plan);
+    }
+}

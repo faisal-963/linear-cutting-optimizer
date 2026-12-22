@@ -1,0 +1,27 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CuttingPlanController;
+use App\Http\Controllers\Api\OptimizeController;
+use App\Http\Controllers\Api\PresetController;
+use App\Http\Controllers\Api\WindowController;
+use Illuminate\Support\Facades\Route;
+
+// Public: the optimiser, the material presets and the window helper need no account.
+Route::middleware('throttle:60,1')->group(function () {
+    Route::post('/optimize', OptimizeController::class);
+    Route::get('/presets', PresetController::class);
+    Route::get('/windows/types', [WindowController::class, 'types']);
+    Route::post('/windows/cut-list', [WindowController::class, 'cutList']);
+});
+
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+
+// Saving and reading plans requires a Sanctum token.
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::get('/plans', [CuttingPlanController::class, 'index']);
+    Route::post('/plans', [CuttingPlanController::class, 'store']);
+    Route::get('/plans/{plan}', [CuttingPlanController::class, 'show']);
+});

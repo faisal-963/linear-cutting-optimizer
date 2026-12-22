@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+@import './kit.css';
+
+@source '../../storage/framework/views/*.php';
+@source '../js/**/*.vue';
+
+/* This project is the saffron piece of the bar; text on it is dark ink. */
+:root {
+    --p: var(--c);
+    --on-p: var(--on-c);
+
+    /*
+     * Pieces in the drawing: the four project colours, then lighter and darker steps of the same hues.
+     * Chosen with a colour-vision check, and every fill carries its text at 4.5:1 or better.
+     * The plum here is darker than the CRM's: at equal lightness, plum and emerald look alike to a
+     * red-green colour-blind reader. The letter on each piece tells them apart in any case.
+     */
+    --cut-1: var(--c); --on-cut-1: var(--on-c);
+    --cut-2: var(--a); --on-cut-2: var(--on-a);
+    --cut-3: var(--d); --on-cut-3: var(--on-d);
+    --cut-4: #5b0d3a; --on-cut-4: #ffffff;
+    --cut-5: #9ccdf9; --on-cut-5: #10251f;
+    --cut-6: #5cc0a5; --on-cut-6: #10251f;
+    --cut-7: #bc8221; --on-cut-7: #10251f;
+    --cut-8: #dba0c2; --on-cut-8: #10251f;
+}
+:root[data-theme="dark"] {
+    --cut-4: #d98bb8; --on-cut-4: #10251f;
+    --cut-5: #85c6f6;
+    --cut-6: #6cdfc9;
+    --cut-8: var(--b); --on-cut-8: var(--on-b);
+}
+
+/* In CSS rather than in scrollIntoView(), so the kit can switch it off for people who prefer less motion. */
+html { scroll-behavior: smooth; }
+
+/* Hide number-input spinners: the fields are short and the arrows add noise. */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+/* The arrow of a field with suggestions takes room from the name; the list opens while typing anyway. */
+input[list]::-webkit-calendar-picker-indicator { display: none !important; }
+
+.input.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--panel)); }
+
+/* The step numbers: material → cut list → plan */
+.step { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.75rem; background: var(--p); color: var(--on-p); }
+
+/*
+ * The bar drawing. What remains is hatched, as everywhere in the identity, and the two kinds of
+ * remainder have different patterns: one calm diagonal in a frame for "keep it", a dense cross for scrap.
+ */
+.keep { --h: var(--act); box-shadow: inset 0 0 0 2px var(--act); }
+.scrap {
+    --s: color-mix(in srgb, var(--soft) 55%, transparent);
+    background-image: repeating-linear-gradient(45deg, var(--s) 0 1.5px, transparent 1.5px 6px), repeating-linear-gradient(135deg, var(--s) 0 1.5px, transparent 1.5px 6px);
+}
+.trim { background: var(--soft); }
+
+/*
+ * A new plan is uncovered from the left end of each bar, the way it is cut, in Arabic too.
+ * (The kit's .cut scales its element, which would squeeze the text on the pieces.)
+ */
+/* The bars drop into place. Movement only: a piece must never be hidden while an animation waits. */
+.drawing { animation: settle .45s var(--ease) backwards; }
+@keyframes settle { from { transform: translateY(-10px); } }
+
+/* The cutting sheet: only the plan, in ink on white, whatever theme is on screen. */
+@media print {
+    @page { size: A4; margin: 12mm; }
+    :root, :root[data-theme] {
+        color-scheme: light;
+        --paper: #ffffff; --panel: #ffffff; --ink: #10251f; --soft: #52675f; --line: #c9d6d0; --act: #0b6350; --warn: #8a5a00;
+    }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
+    html { font-size: 12px; }
+    .bar-row { break-inside: avoid; }
+    /* A profile never starts at the foot of a page without its first bar. */
+    .profile-head { break-inside: avoid; break-after: avoid; }
+}

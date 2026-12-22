@@ -1,0 +1,37 @@
+{
+    "Frame": "إطار",
+    "Sash": "درفة",
+    "Mullion": "قائم وسطي",
+    "Glazing bead": "شريط تثبيت الزجاج",
+    "Frame horizontal": "إطار أفقي",
+    "Frame vertical": "إطار عمودي",
+    "Sash horizontal": "درفة أفقية",
+    "Sash vertical": "درفة عمودية",
+    "Bead horizontal": "شريط زجاج أفقي",
+    "Bead vertical": "شريط زجاج عمودي",
+
+    "Post 50x50": "قائم 50x50",
+    "Post": "قائم",
+    "Rail 50x25": "عارضة 50x25",
+    "Top rail": "عارضة علوية",
+    "Middle rail": "عارضة وسطى",
+    "Door rail": "عارضة باب",
+
+    "Stud 45x95": "قائم خشبي 45x95",
+    "Full stud": "قائم كامل",
+    "Door jack stud": "قائم جانبي للباب",
+    "Nogging": "جسر تقوية",
+    "Plate 45x95": "مدّادة 45x95",
+    "Top plate": "مدّادة علوية",
+    "Bottom plate": "مدّادة سفلية",
+
+    "SHS 40x40": "أنبوب مربع 40x40",
+    "Leg": "ساق",
+    "Long rail": "عارضة طويلة",
+    "Short rail": "عارضة قصيرة",
+    "Tube 25x25": "أنبوب 25x25",
+    "Shelf bar": "عارضة رف",
+
+    "(and :count more error)": "(وخطأ آخر)",
+    "(and :count more errors)": "{2} (وخطآن آخران)|[3,10] (و:count أخطاء أخرى)|[11,*] (و:count خطأً آخر)"
+}

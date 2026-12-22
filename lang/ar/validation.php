@@ -1,0 +1,97 @@
+<?php
+
+// The rules these projects use. A rule missing here falls back to lang/en/validation.php.
+// Each project adds its own field names under "attributes".
+
+return [
+    'accepted' => 'يجب قبول :attribute.',
+    'after' => 'يجب أن يكون :attribute بعد :date.',
+    'after_or_equal' => 'يجب أن يكون :attribute في :date أو بعده.',
+    'array' => 'يجب أن يكون :attribute قائمة.',
+    'before' => 'يجب أن يكون :attribute قبل :date.',
+    'before_or_equal' => 'يجب أن يكون :attribute في :date أو قبله.',
+    'between' => [
+        'array' => 'يجب أن يحتوي :attribute على عدد عناصر بين :min و:max.',
+        'numeric' => 'يجب أن يكون :attribute بين :min و:max.',
+        'string' => 'يجب أن يكون طول :attribute بين :min و:max حرفاً.',
+    ],
+    'boolean' => 'يجب أن تكون قيمة :attribute نعم أو لا.',
+    'confirmed' => 'تأكيد :attribute غير مطابق.',
+    'date' => ':attribute ليس تاريخاً صحيحاً.',
+    'date_format' => 'يجب أن يكون :attribute بالصيغة :format.',
+    'decimal' => 'عدد المنازل العشرية المسموح في :attribute هو :decimal.',
+    'different' => 'يجب أن يختلف :attribute عن :other.',
+    'distinct' => ':attribute مكرر.',
+    'email' => 'يجب أن يكون :attribute عنوان بريد إلكتروني صحيحاً.',
+    'enum' => 'القيمة المختارة في :attribute غير صحيحة.',
+    'exists' => 'القيمة المختارة في :attribute غير صحيحة.',
+    'filled' => 'لا يمكن ترك :attribute فارغاً.',
+    'gt' => ['numeric' => 'يجب أن يكون :attribute أكبر من :value.'],
+    'gte' => ['numeric' => 'يجب أن يكون :attribute :value أو أكثر.'],
+    'in' => 'القيمة المختارة في :attribute غير صحيحة.',
+    'integer' => 'يجب أن يكون :attribute عدداً صحيحاً.',
+    'list' => 'يجب أن يكون :attribute قائمة.',
+    'lt' => ['numeric' => 'يجب أن يكون :attribute أقل من :value.'],
+    'lte' => ['numeric' => 'يجب أن يكون :attribute :value أو أقل.'],
+    'max' => [
+        'array' => 'الحد الأقصى لعدد عناصر :attribute هو :max.',
+        'numeric' => 'يجب ألا يزيد :attribute على :max.',
+        'string' => 'يجب ألا يزيد طول :attribute على :max حرفاً.',
+    ],
+    'min' => [
+        'array' => 'الحد الأدنى لعدد عناصر :attribute هو :min.',
+        'numeric' => 'يجب ألا يقل :attribute عن :min.',
+        'string' => 'يجب ألا يقل طول :attribute عن :min أحرف.',
+    ],
+    'not_in' => 'القيمة المختارة في :attribute غير صحيحة.',
+    'numeric' => 'يجب أن يكون :attribute رقماً.',
+    'password' => [
+        'letters' => 'يجب أن يحتوي :attribute على حرف واحد على الأقل.',
+        'mixed' => 'يجب أن يحتوي :attribute على حرف كبير وحرف صغير.',
+        'numbers' => 'يجب أن يحتوي :attribute على رقم واحد على الأقل.',
+        'symbols' => 'يجب أن يحتوي :attribute على رمز واحد على الأقل.',
+        'uncompromised' => 'ظهر :attribute في تسريب بيانات. اختر غيره.',
+    ],
+    'present' => 'يجب إرسال :attribute.',
+    'prohibited' => 'لا يُسمح بإرسال :attribute.',
+    'regex' => 'صيغة :attribute غير صحيحة.',
+    'required' => ':attribute مطلوب.',
+    'required_if' => ':attribute مطلوب عندما يكون :other هو :value.',
+    'required_with' => ':attribute مطلوب مع :values.',
+    'required_without' => ':attribute مطلوب عند عدم إرسال :values.',
+    'same' => 'يجب أن يطابق :attribute :other.',
+    'size' => ['numeric' => 'يجب أن يساوي :attribute :size.', 'string' => 'يجب أن يكون طول :attribute :size حرفاً.', 'array' => 'يجب أن يحتوي :attribute على :size عناصر.'],
+    'string' => 'يجب أن يكون :attribute نصاً.',
+    'unique' => ':attribute مستخدم من قبل.',
+    'url' => 'يجب أن يكون :attribute رابطاً صحيحاً.',
+
+    // :position is the line number in the cut list or in the offcuts, counted from 1.
+    'attributes' => [
+        'email' => 'البريد الإلكتروني',
+        'password' => 'كلمة المرور',
+        'device_name' => 'اسم الجهاز',
+        'name' => 'اسم الخطة',
+
+        'stock_length' => 'طول العود',
+        'kerf' => 'سماكة المنشار',
+        'end_trim' => 'تشذيب الطرف',
+        'min_offcut' => 'أقصر باقٍ صالح',
+
+        'items' => 'قائمة القطع',
+        'items.*.profile' => 'المقطع في السطر :position',
+        'items.*.label' => 'اسم القطعة في السطر :position',
+        'items.*.length' => 'الطول في السطر :position',
+        'items.*.quantity' => 'العدد في السطر :position',
+
+        'offcuts' => 'قائمة البواقي',
+        'offcuts.*.profile' => 'المقطع في الباقي :position',
+        'offcuts.*.length' => 'الطول في الباقي :position',
+        'offcuts.*.quantity' => 'العدد في الباقي :position',
+
+        'type' => 'نوع النافذة',
+        'width' => 'العرض',
+        'height' => 'الارتفاع',
+        'quantity' => 'العدد',
+        'reference' => 'الرمز',
+    ],
+];
