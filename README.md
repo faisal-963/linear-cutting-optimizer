@@ -347,4 +347,4 @@ Dockerfile, docker-compose.yml, docker/entrypoint.sh
 
 ## License
 
-MIT
+[MIT](LICENSE). The IBM Plex fonts in `resources/fonts` have their own license, in the same folder.
