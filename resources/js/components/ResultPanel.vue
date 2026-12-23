@@ -12,8 +12,10 @@ const props = defineProps({
     stale: Boolean, // the inputs changed after this plan was calculated
     error: { type: Object, default: null },
     material: { type: String, default: '' },
+    savedAs: { type: String, default: '' }, // name of the saved plan this one came from
+    unsaved: Boolean, // it was changed since
 });
-const emit = defineEmits(['run', 'print']);
+const emit = defineEmits(['run', 'save', 'print']);
 
 const stats = computed(() => {
     const { waste_percent, waste_mm, new_bars_used, offcuts_used, reusable_offcuts } = props.result.summary;
@@ -48,6 +50,7 @@ function dismissTip() {
             <BrandMark class="h-8 text-piece" />
             <div class="me-auto">
                 <p class="text-xl leading-tight font-bold">{{ t('plan.title') }}</p>
+                <p v-if="savedAs && !unsaved" class="font-semibold">{{ savedAs }}</p>
                 <p>{{ material && t(`material.${material}.label`) }}</p>
             </div>
             <div class="text-end">
@@ -56,8 +59,10 @@ function dismissTip() {
             </div>
         </div>
 
-        <div class="mb-2 flex items-center gap-2.5 print:hidden">
-            <h2 class="me-auto flex items-center gap-2.5 text-lg font-bold"><span class="step">3</span>{{ t('plan.title') }}</h2>
+        <div class="mb-2 flex flex-wrap items-center gap-x-2.5 print:hidden">
+            <h2 class="flex items-center gap-2.5 text-lg font-bold"><span class="step">3</span>{{ t('plan.title') }}</h2>
+            <p class="me-auto min-w-0 truncate text-sm text-soft" role="status">{{ savedAs && t(unsaved ? 'plans.changed' : 'plans.savedAs', { name: savedAs }) }}</p>
+            <button v-if="result" type="button" class="row-action disabled:opacity-50" :disabled="stale" @click="emit('save')">{{ t('plans.saveShort') }}</button>
             <button v-if="result" type="button" class="row-action disabled:opacity-50" :disabled="stale" @click="emit('print')">{{ t('plan.print') }}</button>
         </div>
 

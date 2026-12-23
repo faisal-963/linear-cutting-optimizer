@@ -11,6 +11,7 @@ use App\Services\Plans\CuttingPlanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class CuttingPlanController extends Controller
@@ -39,5 +40,20 @@ class CuttingPlanController extends Controller
         Gate::authorize('view', $plan);
 
         return new CuttingPlanResource($plan);
+    }
+
+    public function update(StorePlanRequest $request, CuttingPlan $plan): CuttingPlanResource
+    {
+        Gate::authorize('update', $plan);
+
+        return new CuttingPlanResource($this->plans->update($plan, $request->validated('name'), $request->jobInput()));
+    }
+
+    public function destroy(CuttingPlan $plan): Response
+    {
+        Gate::authorize('delete', $plan);
+        $plan->delete();
+
+        return response()->noContent();
     }
 }

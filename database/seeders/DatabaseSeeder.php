@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $plans->create($user, 'Demo: two sliding windows', [
+            'material' => 'pvc',
             'stock_length' => 6000,
             'kerf' => 4,
             'end_trim' => 10,
@@ -37,6 +38,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $plans->create($user, 'Demo: using offcuts from stock', [
+            'material' => 'pvc',
             'items' => [
                 ['profile' => 'Mullion', 'label' => 'Mullion', 'length' => 1400, 'quantity' => 5],
                 ['profile' => 'Mullion', 'label' => 'Transom', 'length' => 900, 'quantity' => 3],

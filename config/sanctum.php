@@ -50,7 +50,7 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => env('SANCTUM_EXPIRATION', 60 * 8), // minutes: tokens expire after a working day
 
     /*
     |--------------------------------------------------------------------------

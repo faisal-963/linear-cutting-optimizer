@@ -15,7 +15,7 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::post('/windows/cut-list', [WindowController::class, 'cutList']);
 });
 
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1,login'); // the last word gives it a counter of its own
 
 // Saving and reading plans requires a Sanctum token.
 Route::middleware('auth:sanctum')->group(function () {
@@ -24,4 +24,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/plans', [CuttingPlanController::class, 'index']);
     Route::post('/plans', [CuttingPlanController::class, 'store']);
     Route::get('/plans/{plan}', [CuttingPlanController::class, 'show']);
+    Route::put('/plans/{plan}', [CuttingPlanController::class, 'update']);
+    Route::delete('/plans/{plan}', [CuttingPlanController::class, 'destroy']);
 });

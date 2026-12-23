@@ -48,7 +48,7 @@ export default {
         mark: 'القطعة {mark} في الخطة',
     },
 
-    undo: { action: 'تراجع', removed: 'حُذف السطر.', cleared: 'مُسحت القائمة.', replaced: 'حلّ المثال محل قائمتك.' },
+    undo: { action: 'تراجع', removed: 'حُذف السطر.', cleared: 'مُسحت القائمة.', replaced: 'حلّ المثال محل قائمتك.', replacedByPlan: 'حلّت الخطة المحفوظة محل قائمتك.' },
 
     settings: {
         title: 'العود والمنشار',
@@ -122,6 +122,31 @@ export default {
         first_fit_decreasing: 'الملاءمة الأولى (FFD)',
         best_fit_decreasing: 'الملاءمة الأفضل (BFD)',
         settings: 'أعواد {stock}، سماكة المنشار {kerf}، تشذيب كل طرف {trim}، البواقي الصالحة من {offcut}',
+    },
+
+    plans: {
+        title: 'الخطط المحفوظة',
+        save: 'حفظ الخطة',
+        saveShort: 'حفظ',
+        update: 'حفظ التعديلات',
+        saveNew: 'حفظ كخطة جديدة',
+        name: 'اسم الخطة',
+        savedAs: 'محفوظة باسم «{name}»',
+        changed: '«{name}»، فيها تعديلات غير محفوظة',
+        open: 'فتح {name}',
+        delete: 'حذف {name}',
+        confirmDelete: 'حذف نهائي',
+        empty: 'لا توجد خطط محفوظة بعد. احسب خطة ثم اضغط «حفظ».',
+        loading: 'جارٍ التحميل…',
+        more: 'عرض المزيد',
+        close: 'إغلاق',
+        signInHint: 'حساب الخطة لا يحتاج إلى تسجيل دخول. سجّل الدخول لحفظ الخطط وفتحها لاحقاً.',
+        gone: 'لم تعد هذه الخطة موجودة في حسابك. يمكنك حفظها كخطة جديدة.',
+        email: 'البريد الإلكتروني',
+        password: 'كلمة المرور',
+        signIn: 'تسجيل الدخول',
+        demo: 'استخدام الحساب التجريبي',
+        signOut: 'تسجيل الخروج',
     },
 
     bar: {

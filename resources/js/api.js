@@ -1,3 +1,4 @@
+import { auth } from './auth';
 import { t } from './kit/i18n';
 import { prefs } from './kit/prefs';
 
@@ -5,9 +6,10 @@ import { prefs } from './kit/prefs';
 // with 422 { message, errors }, already in the language we ask for; we surface both.
 
 export class ApiError extends Error {
-    constructor(message, errors = {}) {
+    constructor(message, errors = {}, status = 0) {
         super(message);
         this.errors = errors;
+        this.status = status;
     }
 }
 
@@ -22,7 +24,12 @@ async function request(method, url, body) {
     try {
         response = await fetch(url, {
             method,
-            headers: { Accept: 'application/json', 'Accept-Language': prefs.locale, 'Content-Type': 'application/json' },
+            headers: {
+                Accept: 'application/json',
+                'Accept-Language': prefs.locale,
+                'Content-Type': 'application/json',
+                ...(auth.token && { Authorization: `Bearer ${auth.token}` }),
+            },
             body: body ? JSON.stringify(body) : undefined,
         });
     } catch {
@@ -32,16 +39,29 @@ async function request(method, url, body) {
     const payload = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+        if (response.status === 401) auth.setToken(null); // expired or revoked: ask for the account again
         const written = response.status === 422 && payload.message;
-        throw new ApiError(written || messageFor(response.status), payload.errors ?? {});
+        throw new ApiError(written || messageFor(response.status), payload.errors ?? {}, response.status);
     }
 
-    return payload.data;
+    return payload;
 }
 
+const data = async (...args) => (await request(...args)).data;
+
 export const api = {
-    optimize: (job) => request('POST', '/api/optimize', job),
-    presets: () => request('GET', '/api/presets'),
-    windowTypes: () => request('GET', '/api/windows/types'),
-    windowCutList: (window) => request('POST', '/api/windows/cut-list', window),
+    optimize: (job) => data('POST', '/api/optimize', job),
+    presets: () => data('GET', '/api/presets'),
+    windowTypes: () => data('GET', '/api/windows/types'),
+    windowCutList: (window) => data('POST', '/api/windows/cut-list', window),
+
+    login: async (credentials) => (await request('POST', '/api/login', credentials)).token,
+    logout: () => request('POST', '/api/logout'),
+
+    /** One page of the list: { data, meta }. */
+    plans: (page) => request('GET', `/api/plans?page=${page}`),
+    plan: (id) => data('GET', `/api/plans/${id}`),
+    savePlan: (plan) => data('POST', '/api/plans', plan),
+    updatePlan: (id, plan) => data('PUT', `/api/plans/${id}`, plan),
+    deletePlan: (id) => request('DELETE', `/api/plans/${id}`),
 };

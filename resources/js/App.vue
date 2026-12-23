@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from
 import CutListTable from './components/CutListTable.vue';
 import MaterialPicker from './components/MaterialPicker.vue';
 import OffcutTable from './components/OffcutTable.vue';
+import PlansDialog from './components/PlansDialog.vue';
 import ResultPanel from './components/ResultPanel.vue';
 import SettingsPanel from './components/SettingsPanel.vue';
 import WindowHelper from './components/WindowHelper.vue';
@@ -11,7 +12,7 @@ import { useJob } from './job';
 import BrandMark from './kit/BrandMark.vue';
 import PrefsSwitch from './kit/PrefsSwitch.vue';
 import QuickFinder from './kit/QuickFinder.vue';
-import { t } from './kit/i18n';
+import { date, t } from './kit/i18n';
 import { pieceKey, pieceKinds } from './pieces';
 
 /**
@@ -19,7 +20,7 @@ import { pieceKey, pieceKinds } from './pieces';
  * list; on a phone it follows it, and the bar at the bottom of the list always leads there.
  */
 const job = useJob();
-const { settings, items, offcuts, result, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, replaceWithSample, selectPreset, clear } = job;
+const { settings, items, offcuts, result, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, replaceWithSample, selectPreset, clear, opened, unsaved } = job;
 onMounted(job.loadPresets);
 
 watchEffect(() => (document.title = t('app.name')));
@@ -27,6 +28,7 @@ watchEffect(() => (document.title = t('app.name')));
 const finder = ref(null);
 const plan = ref(null);
 const helper = ref(null);
+const plans = ref(null);
 const fields = computed(() => error.value?.fields ?? {});
 
 /** Which piece of the plan each cut-list row became: { 'profile|label|length': { mark, style } }. */
@@ -62,6 +64,14 @@ async function addLine() {
     document.getElementById(`item-${id}`)?.focus();
 }
 
+/** Offered as the name of a new plan, so that saving can be a single press. */
+const suggestedName = computed(() => (preset.value ? `${t(`material.${preset.value.key}.label`)}, ${date(new Date())}` : ''));
+
+function openPlan(saved) {
+    job.openPlan(saved);
+    show(plan.value.$el);
+}
+
 async function printPlan() {
     await nextTick();
     window.print();
@@ -74,6 +84,7 @@ const commands = computed(() => {
         action(t('run.action'), calculate),
         action(t('list.sample'), replaceWithSample),
         action(t('list.clear'), clear),
+        action(t('plans.title'), () => plans.value.show('list')),
         ...presets.value.map(({ key }) => ({ label: t('material.choose', { name: t(`material.${key}.label`) }), hint: t('finder.material'), run: () => selectPreset(key) })),
     ];
     if (preset.value?.window_helper) list.push(action(t('finder.window'), () => helper.value.open()));
@@ -81,7 +92,7 @@ const commands = computed(() => {
         const hint = t('finder.plan');
         list.push({ label: t('finder.goPlan'), hint, run: () => show(plan.value.$el) });
         result.value.profiles.forEach(({ profile }, i) => list.push({ label: t('finder.goProfile', { name: profile }), hint, run: () => show(document.getElementById(`profile-${i}`)) }));
-        if (!stale.value) list.push({ label: t('finder.print'), hint, run: printPlan });
+        if (!stale.value) list.push({ label: t('plans.save'), hint, run: () => plans.value.show('save') }, { label: t('finder.print'), hint, run: printPlan });
     }
     return list;
 });
@@ -103,6 +114,7 @@ const commands = computed(() => {
                 {{ t('kit.find') }}
                 <kbd dir="ltr" class="hidden border border-line px-1.5 font-mono text-xs sm:block">Ctrl K</kbd>
             </button>
+            <button type="button" class="rounded-md border border-line px-3 py-1.5 font-semibold hover:border-act hover:text-act" @click="plans.show('list')">{{ t('plans.title') }}</button>
             <PrefsSwitch class="max-sm:flex-1" />
         </header>
 
@@ -146,12 +158,22 @@ const commands = computed(() => {
                     </div>
                 </form>
 
-                <ResultPanel id="plan" ref="plan" :result="result" :version="version" :stale="stale" :error="error" :material="preset?.key" @run="presets.length ? calculate() : job.loadPresets()" @print="printPlan" />
+                <ResultPanel id="plan" ref="plan" :result="result" :version="version" :stale="stale" :error="error" :material="preset?.key" :saved-as="opened?.name" :unsaved="unsaved" @run="presets.length ? calculate() : job.loadPresets()" @save="plans.show('save')" @print="printPlan" />
             </div>
         </main>
 
         <footer class="px-4 pb-8 text-sm text-soft sm:px-6 print:hidden">{{ t('app.footer') }}</footer>
 
         <QuickFinder ref="finder" :commands="commands" />
+        <PlansDialog
+            ref="plans"
+            :opened="opened"
+            :suggested-name="suggestedName"
+            :snapshot="job.snapshot"
+            @open="openPlan"
+            @saved="job.markSaved"
+            @deleted="(id) => id === opened?.id && job.forgetPlan()"
+            @signed-out="job.forgetPlan"
+        />
     </div>
 </template>

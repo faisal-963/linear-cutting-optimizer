@@ -37,7 +37,7 @@ All data in this repository (demo user, cut lists, window deduction rules) is fi
 - **Material presets:** PVC, aluminium, timber and steel, each with typical settings and a sample job. They are plain configuration, so adding a material needs no code.
 - **Per-profile grouping:** a *profile* is any cross-section, such as a window frame, a 45x95 stud or a 40x40 tube. Each one is cut from its own bars.
 - **Window helper (optional module):** for window profiles, generates a cut list from a window type and size, using configurable deduction rules in `config/cutting.php`. The shipped rules are illustrative only (see below).
-- **Saved plans:** authenticated users can save plans (inputs plus result JSON) and list or reopen them, using Laravel Sanctum tokens.
+- **Saved plans:** sign in to save a plan under a name, open it again exactly as it was, change it or delete it. Opening a plan never loses unsaved work: one press brings it back. Laravel Sanctum tokens, which expire after a working day.
 - **Vue.js UI in three steps:** material, cut list, plan. The first sample is planned straight away, and a plan is marked as out of date as soon as an input changes.
 - **Bars drawn to scale:** kerf, trim, pieces, reusable offcuts and scrap in their real order, with a dimension line measured from the saw's stop. Every kind of piece has a letter as well as a colour, and each bar can be read with the mouse, a finger or the arrow keys.
 - **Arabic and English**, right to left and left to right, light and dark theme, quick find with Ctrl K.
@@ -134,11 +134,13 @@ Base URL: `/api`. All lengths are whole millimetres. Send `Accept-Language: ar` 
 | `GET` | `/api/presets` | public | Material presets with settings and a sample job |
 | `GET` | `/api/windows/types` | public | Window types known to the helper |
 | `POST` | `/api/windows/cut-list` | public | Generate cut-list lines for a window |
-| `POST` | `/api/login` | public | Get a Sanctum token |
+| `POST` | `/api/login` | public | Get a Sanctum token and its `expires_at` (8 hours by default, `SANCTUM_EXPIRATION` in minutes) |
 | `POST` | `/api/logout` | token | Revoke the current token |
 | `GET` | `/api/plans` | token | List your saved plans (paginated) |
 | `POST` | `/api/plans` | token | Optimise and save a plan |
 | `GET` | `/api/plans/{id}` | token | A saved plan with its input and result (owner only) |
+| `PUT` | `/api/plans/{id}` | token | Replace the name and the job, and calculate again (owner only) |
+| `DELETE` | `/api/plans/{id}` | token | Delete a saved plan (owner only) |
 
 ### Optimise
 
@@ -225,7 +227,8 @@ TOKEN=$(curl -s -X POST http://localhost:8000/api/login \
   -H "Accept: application/json" -H "Content-Type: application/json" \
   -d '{"email":"demo@example.com","password":"password"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
 
-# 2. Save a plan: same body as /optimize plus a name. The result is always computed on the server.
+# 2. Save a plan: same body as /optimize plus a name and, optionally, the "material" (a preset key).
+#    The result is always computed on the server.
 curl -X POST http://localhost:8000/api/plans \
   -H "Authorization: Bearer $TOKEN" -H "Accept: application/json" -H "Content-Type: application/json" \
   -d '{"name":"Job 1024","items":[{"profile":"Frame","length":1500,"quantity":4}]}'
@@ -272,7 +275,7 @@ The image is multi-stage: Node builds the Vite assets, then PHP 8.4 + Apache ser
 php artisan test
 ```
 
-Tests use an in-memory SQLite database (see `phpunit.xml`).
+Tests use an in-memory SQLite database (see `phpunit.xml`). GitHub Actions also runs them on MySQL 8.
 
 - **Unit** (`tests/Unit/Cutting`), plain PHPUnit with no Laravel app booted:
   - exact fits, and skipping the kerf when the last piece ends exactly at the bar end
@@ -283,11 +286,11 @@ Tests use an in-memory SQLite database (see `phpunit.xml`).
   - per-profile grouping
   - the balance invariant on a mixed job
   - window rules: deductions, sash division and rounding, quantity and reference, unknown or too-small windows
-- **Feature** (`tests/Feature`): `/api/optimize` response shape, defaults, offcuts and validation; domain errors as 422; the piece limit; window endpoints; login; Sanctum protection; saving, listing and viewing plans, including another user's plan (403). Every material preset's sample job is also run through the optimiser, in both languages. `LocalizationTest` checks the Arabic messages, the fallback to English and that both language files have the same keys.
+- **Feature** (`tests/Feature`): `/api/optimize` response shape, defaults, offcuts and validation; domain errors as 422; the piece limit; window endpoints; login, its rate limit and the expiry of tokens; Sanctum protection; saving, listing, viewing, changing and deleting plans, including another user's plan (403). Every material preset's sample job is also run through the optimiser, in both languages. `LocalizationTest` checks the Arabic messages, the fallback to English and that both language files have the same keys.
 
 `npm run check:i18n` checks that every frontend text exists in both languages.
 
-GitHub Actions (`.github/workflows/tests.yml`) runs the PHPUnit suite, the translation check and the frontend build on every push and pull request.
+GitHub Actions (`.github/workflows/tests.yml`) runs the PHPUnit suite on SQLite and MySQL 8, the translation check and the frontend build on every push and pull request.
 
 ## Project structure
 
@@ -313,7 +316,8 @@ app/
 config/cutting.php                  # Defaults, limits, material presets, window rules
 lang/                               # en, ar: messages and validation; ar.json: profile and piece names
 resources/js/                       # Vue.js app (App.vue + components/)
-├── job.js                          # State of the current job: inputs, plan, actions
+├── job.js                          # State of the current job: inputs, plan, actions, the saved plan it came from
+├── auth.js                         # The token of the signed-in user (only saved plans need one)
 ├── names.js                        # Keeps profile names in one language when it is switched
 ├── pieces.js                       # Letter and colour for each kind of piece
 ├── messages/                       # Interface texts, en and ar
@@ -337,13 +341,11 @@ Dockerfile, docker-compose.yml, docker/entrypoint.sh
 
 ## Roadmap
 
-- Save and open plans from the Vue UI (the API already supports it).
 - Printable labels for the pieces.
 - Offcut inventory: record reusable offcuts produced by a plan and offer them to the next job.
 - Exact solver (e.g. column generation / ILP) for small jobs, compared against the heuristics.
 - Mitre cuts: account for 45° angle waste on welded frame corners.
 - Multiple stock lengths per profile (e.g. 5800 and 6500 mm bars).
-- MySQL job in CI alongside SQLite.
 
 ## License
 

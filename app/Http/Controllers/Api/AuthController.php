@@ -20,9 +20,18 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => [__('messages.credentials')]]);
         }
 
-        $token = $user->createToken($request->validated('device_name') ?? 'api')->plainTextToken;
+        $minutes = config('sanctum.expiration');
+        $token = $user->createToken(
+            $request->validated('device_name') ?? 'api',
+            ['*'],
+            $minutes ? now()->addMinutes((int) $minutes) : null,
+        );
 
-        return response()->json(['token' => $token, 'token_type' => 'Bearer']);
+        return response()->json([
+            'token' => $token->plainTextToken,
+            'token_type' => 'Bearer',
+            'expires_at' => $token->accessToken->expires_at?->toIso8601String(),
+        ]);
     }
 
     public function logout(Request $request): JsonResponse

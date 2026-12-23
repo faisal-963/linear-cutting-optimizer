@@ -77,12 +77,23 @@ export function useJob() {
     }
 
     /** The "Load sample" button. Rows the user typed can be brought back. */
-    function replaceWithSample() {
-        const before = { items: items.value, offcuts: offcuts.value };
-        const own = items.value.length && !same(rows(), sample.value);
-        loadSample();
-        const loaded = rows();
-        offerUndo(own ? { text: 'undo.replaced', isValid: () => same(rows(), loaded), run: () => ((items.value = before.items), (offcuts.value = before.offcuts)) } : null);
+    const replaceWithSample = () => replaceJob('undo.replaced', loadSample);
+
+    /** Puts another job in place of this one. Work that is saved nowhere else can be brought back. */
+    function replaceJob(text, load) {
+        const before = { presetKey: presetKey.value, settings: { ...settings }, items: items.value, offcuts: offcuts.value, opened: opened.value };
+        const own = items.value.length && !same(rows(), sample.value) && (!opened.value || unsaved.value);
+        load();
+        const loaded = snapshot();
+        const bringBack = () => {
+            presetKey.value = before.presetKey;
+            Object.assign(settings, before.settings);
+            items.value = before.items;
+            offcuts.value = before.offcuts;
+            opened.value = before.opened;
+            run();
+        };
+        offerUndo(own ? { text, isValid: () => same(snapshot(), loaded), run: bringBack } : null);
     }
 
     function loadSample() {
@@ -90,6 +101,7 @@ export function useJob() {
         items.value = preset.value.items.map(row);
         offcuts.value = preset.value.offcuts.map(row);
         sample.value = rows();
+        opened.value = null;
         run(); // a sample is known to work, so show its plan straight away
     }
 
@@ -102,9 +114,37 @@ export function useJob() {
         if (untouched('items') && untouched('offcuts')) loadSample();
     }
 
+    // ---- Saved plans (PlansDialog.vue does the saving, this is what they mean for the job on screen) ----
+    const snapshot = () => ({ material: presetKey.value, ...settings, ...rows() });
+    const opened = ref(null); // the saved plan this job came from: { id, name, job: its inputs as saved }
+    const unsaved = computed(() => opened.value !== null && !same(snapshot(), opened.value.job));
+
+    /** Shows a saved plan with the result that was stored with it, without calculating again. */
+    function openPlan(plan) {
+        const { id, name, input, result: stored } = localize(plan);
+        replaceJob('undo.replacedByPlan', () => {
+            latest++; // forget an answer that is still on its way
+            loading.value = false;
+            error.value = null;
+            if (presets.value.some(({ key }) => key === input.material)) presetKey.value = input.material;
+            for (const field of Object.keys(settings)) settings[field] = stored.settings[field];
+            // Built field by field: the database may hand back the fields of a JSON column in another order.
+            items.value = input.items.map(({ profile, label, length, quantity }) => row({ profile, label: label ?? '', length, quantity }));
+            offcuts.value = (input.offcuts ?? []).map(({ profile, length, quantity }) => row({ profile, length, quantity: quantity ?? 1 }));
+            result.value = stored;
+            planned.value = JSON.parse(JSON.stringify({ ...settings, ...rows() }));
+            version.value++;
+            markSaved({ id, name, job: snapshot() });
+        });
+    }
+
+    const markSaved = ({ id, name, job }) => (opened.value = { id, name, job: JSON.parse(JSON.stringify(job)) });
+    /** The plan was deleted or the user signed out: the job stays on screen, but belongs to no saved plan. */
+    const forgetPlan = () => (opened.value = null);
+
     // ---- The job stays in this browser, so a refresh or a closed tab loses nothing ----
-    watch([presetKey, settings, items, offcuts], () => {
-        if (presetKey.value) localStorage.setItem(STORAGE_KEY, JSON.stringify({ preset: presetKey.value, settings, ...rows() }));
+    watch([presetKey, settings, items, offcuts, opened], () => {
+        if (presetKey.value) localStorage.setItem(STORAGE_KEY, JSON.stringify({ preset: presetKey.value, settings, ...rows(), opened: opened.value }));
     }, { deep: true });
 
     /** Brings back the job of the last visit. False if there is none, or its material no longer exists. */
@@ -123,6 +163,7 @@ export function useJob() {
         Object.assign(settings, saved.settings);
         items.value = saved.items.map(row);
         offcuts.value = saved.offcuts.map(row);
+        opened.value = saved.opened ?? null;
         run();
         return true;
     }
@@ -168,11 +209,12 @@ export function useJob() {
     const addGenerated = (generated) => add(items, ...localize(generated));
 
     function clear() {
-        const before = items.value;
-        offerUndo({ text: 'undo.cleared', run: () => (items.value = [...before, ...items.value]) });
+        const before = { items: items.value, opened: opened.value };
+        offerUndo({ text: 'undo.cleared', run: () => ((items.value = [...before.items, ...items.value]), (opened.value = before.opened)) });
         latest++; // forget an answer that is still on its way
         loading.value = false;
         items.value = [];
+        opened.value = null;
         result.value = null;
         error.value = null;
     }
@@ -180,10 +222,10 @@ export function useJob() {
     watch(
         () => prefs.locale,
         () => {
-            for (const data of [items, offcuts, presets, sample, result, planned]) data.value = localize(data.value);
+            for (const data of [items, offcuts, presets, sample, result, planned, opened]) data.value = localize(data.value);
             if (error.value) presets.value.length ? run() : loadPresets(); // ask for the message in the new language
         },
     );
 
-    return { settings, items, offcuts, result, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, loadPresets, replaceWithSample, selectPreset, addItem, addOffcut, addGenerated, pasteItems, removeFrom, clear };
+    return { settings, items, offcuts, result, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, loadPresets, replaceWithSample, selectPreset, addItem, addOffcut, addGenerated, pasteItems, removeFrom, clear, snapshot, opened, unsaved, openPlan, markSaved, forgetPlan };
 }

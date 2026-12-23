@@ -47,7 +47,7 @@ export default {
         mark: 'Piece {mark} in the plan',
     },
 
-    undo: { action: 'Undo', removed: 'Line removed.', cleared: 'List cleared.', replaced: 'The sample replaced your list.' },
+    undo: { action: 'Undo', removed: 'Line removed.', cleared: 'List cleared.', replaced: 'The sample replaced your list.', replacedByPlan: 'The saved plan replaced your list.' },
 
     settings: {
         title: 'Stock and saw',
@@ -121,6 +121,31 @@ export default {
         first_fit_decreasing: 'First Fit (FFD)',
         best_fit_decreasing: 'Best Fit (BFD)',
         settings: '{stock} bars, {kerf} kerf, {trim} trim per end, offcuts from {offcut}',
+    },
+
+    plans: {
+        title: 'Saved plans',
+        save: 'Save plan',
+        saveShort: 'Save',
+        update: 'Save changes',
+        saveNew: 'Save as a new plan',
+        name: 'Plan name',
+        savedAs: 'Saved as “{name}”',
+        changed: '“{name}”, changes not saved',
+        open: 'Open {name}',
+        delete: 'Delete {name}',
+        confirmDelete: 'Delete for good',
+        empty: 'No saved plans yet. Calculate a plan, then press Save.',
+        loading: 'Loading…',
+        more: 'Show more',
+        close: 'Close',
+        signInHint: 'Calculating needs no account. Sign in to save plans and open them again.',
+        gone: 'This plan is no longer in your account. You can save it as a new one.',
+        email: 'Email',
+        password: 'Password',
+        signIn: 'Sign in',
+        demo: 'Use the demo account',
+        signOut: 'Sign out',
     },
 
     bar: {

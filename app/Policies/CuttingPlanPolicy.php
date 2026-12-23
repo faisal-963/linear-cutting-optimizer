@@ -12,4 +12,14 @@ class CuttingPlanPolicy
     {
         return $plan->user_id === $user->id;
     }
+
+    public function update(User $user, CuttingPlan $plan): bool
+    {
+        return $this->view($user, $plan);
+    }
+
+    public function delete(User $user, CuttingPlan $plan): bool
+    {
+        return $this->view($user, $plan);
+    }
 }

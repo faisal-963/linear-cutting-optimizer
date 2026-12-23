@@ -203,6 +203,7 @@ return [
         'password' => 'password',
         'device_name' => 'device name',
         'name' => 'plan name',
+        'material' => 'material',
 
         'stock_length' => 'stock bar length',
         'kerf' => 'saw kerf',

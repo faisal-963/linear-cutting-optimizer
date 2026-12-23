@@ -71,6 +71,7 @@ return [
         'password' => 'كلمة المرور',
         'device_name' => 'اسم الجهاز',
         'name' => 'اسم الخطة',
+        'material' => 'حقل المادة',
 
         'stock_length' => 'طول العود',
         'kerf' => 'سماكة المنشار',
