@@ -72,6 +72,7 @@ return [
         'device_name' => 'اسم الجهاز',
         'name' => 'اسم الخطة',
         'material' => 'حقل المادة',
+        'bar_price' => 'سعر العود',
 
         'stock_length' => 'طول العود',
         'kerf' => 'سماكة المنشار',

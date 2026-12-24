@@ -38,6 +38,9 @@ All data in this repository (demo user, cut lists, window deduction rules) is fi
 - **Per-profile grouping:** a *profile* is any cross-section, such as a window frame, a 45x95 stud or a 40x40 tube. Each one is cut from its own bars.
 - **Window helper (optional module):** for window profiles, generates a cut list from a window type and size, using configurable deduction rules in `config/cutting.php`. The shipped rules are illustrative only (see below).
 - **Saved plans:** sign in to save a plan under a name, open it again exactly as it was, change it or delete it. Opening a plan never loses unsaved work: one press brings it back. Laravel Sanctum tokens, which expire after a working day.
+- **Offcut stock:** each user keeps a list of the offcuts on the shelf and brings the fitting ones into a job. When a saved plan is marked as cut, the offcuts it used leave the stock and its reusable leftovers come in.
+- **Cost of a plan:** enter the price of a bar and see what the new bars cost and how much of that is waste.
+- **CSV export** of the plan for Excel, one line per cut.
 - **Vue.js UI in three steps:** material, cut list, plan. The first sample is planned straight away, and a plan is marked as out of date as soon as an input changes.
 - **Bars drawn to scale:** kerf, trim, pieces, reusable offcuts and scrap in their real order, with a dimension line measured from the saw's stop. Every kind of piece has a letter as well as a colour, and each bar can be read with the mouse, a finger or the arrow keys.
 - **Arabic and English**, right to left and left to right, light and dark theme, quick find with Ctrl K.
@@ -141,6 +144,9 @@ Base URL: `/api`. All lengths are whole millimetres. Send `Accept-Language: ar` 
 | `GET` | `/api/plans/{id}` | token | A saved plan with its input and result (owner only) |
 | `PUT` | `/api/plans/{id}` | token | Replace the name and the job, and calculate again (owner only) |
 | `DELETE` | `/api/plans/{id}` | token | Delete a saved plan (owner only) |
+| `POST` | `/api/plans/{id}/cut` | token | The plan was cut: update the offcut stock. Only once; the plan can no longer be changed |
+| `GET` | `/api/offcuts` | token | Your offcut stock |
+| `PUT` | `/api/offcuts` | token | Replace your offcut stock with the list sent |
 
 ### Optimise
 
@@ -257,6 +263,8 @@ npm run build                         # or `npm run dev` while working on the fr
 php artisan serve                     # http://localhost:8000
 ```
 
+To start again with fresh demo data at any time: `composer demo`. It empties the database first.
+
 ### Docker (app + MySQL 8)
 
 ```bash
@@ -305,13 +313,13 @@ app/
 │   │   ├── ProfileResult.php, OptimizationResult.php, SummarisesBars.php
 │   │   ├── WindowCutListGenerator.php
 │   │   └── Exceptions/             # CuttingException, PieceTooLongException
-│   └── Plans/CuttingPlanService.php  # Runs the optimiser and saves the plan
+│   └── Plans/                      # CuttingPlanService saves plans, OffcutStock keeps the offcuts
 ├── Http/
 │   ├── Controllers/Api/            # Thin controllers
 │   ├── Requests/                   # Form Requests (validation + mapping to domain objects)
 │   └── Resources/                  # API Resources (JSON shape)
 ├── Support/PieceNames.php          # Sample and window piece names in the language of the request
-├── Models/                         # User, CuttingPlan
+├── Models/                         # User, CuttingPlan, Offcut
 └── Policies/CuttingPlanPolicy.php
 config/cutting.php                  # Defaults, limits, material presets, window rules
 lang/                               # en, ar: messages and validation; ar.json: profile and piece names
@@ -342,7 +350,6 @@ Dockerfile, docker-compose.yml, docker/entrypoint.sh
 ## Roadmap
 
 - Printable labels for the pieces.
-- Offcut inventory: record reusable offcuts produced by a plan and offer them to the next job.
 - Exact solver (e.g. column generation / ILP) for small jobs, compared against the heuristics.
 - Mitre cuts: account for 45° angle waste on welded frame corners.
 - Multiple stock lengths per profile (e.g. 5800 and 6500 mm bars).

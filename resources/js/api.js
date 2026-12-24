@@ -64,4 +64,8 @@ export const api = {
     savePlan: (plan) => data('POST', '/api/plans', plan),
     updatePlan: (id, plan) => data('PUT', `/api/plans/${id}`, plan),
     deletePlan: (id) => request('DELETE', `/api/plans/${id}`),
+    cutPlan: (id) => data('POST', `/api/plans/${id}/cut`),
+
+    offcuts: () => data('GET', '/api/offcuts'),
+    saveOffcuts: (offcuts) => data('PUT', '/api/offcuts', { offcuts }),
 };

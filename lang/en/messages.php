@@ -9,6 +9,8 @@ return [
 
     'too_many_pieces' => 'A job may contain at most :max pieces (:pieces requested).',
 
+    'plan_already_cut' => 'This plan was already cut, so it cannot be changed. Save your changes as a new plan.',
+
     'empty_cut_list' => 'The cut list is empty.',
     'item_not_positive' => 'Item ":label" must have a positive length and quantity.',
     'offcut_not_positive' => 'Offcuts must have a positive length and quantity.',

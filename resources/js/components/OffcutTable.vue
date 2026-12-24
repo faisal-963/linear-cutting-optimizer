@@ -5,7 +5,7 @@ import Fold from './Fold.vue';
 import RemoveButton from './RemoveButton.vue';
 
 const offcuts = defineModel({ type: Array, required: true });
-const emit = defineEmits(['add-row', 'remove']);
+const emit = defineEmits(['add-row', 'remove', 'open-stock']);
 const props = defineProps({ errors: { type: Object, default: () => ({}) }, fresh: { type: Array, default: () => [] } });
 
 const errorsOf = (offcut) => ['profile', 'length', 'quantity'].map((field) => props.errors[`${offcut.id}.${field}`]).filter(Boolean);
@@ -28,6 +28,9 @@ const pieces = computed(() => offcuts.value.reduce((sum, offcut) => sum + (Numbe
                 <p v-for="message in errorsOf(offcut)" :key="message" class="text-sm text-danger">{{ message }}</p>
             </li>
         </ul>
-        <button type="button" class="row-action mt-2" @click="emit('add-row')">+ {{ t('offcuts.add') }}</button>
+        <div class="mt-2 flex flex-wrap gap-x-4">
+            <button type="button" class="row-action" @click="emit('add-row')">+ {{ t('offcuts.add') }}</button>
+            <button type="button" class="row-action" @click="emit('open-stock')">{{ t('stock.open') }}</button>
+        </div>
     </Fold>
 </template>

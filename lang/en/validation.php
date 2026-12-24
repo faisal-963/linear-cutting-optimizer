@@ -204,6 +204,7 @@ return [
         'device_name' => 'device name',
         'name' => 'plan name',
         'material' => 'material',
+        'bar_price' => 'price of a bar',
 
         'stock_length' => 'stock bar length',
         'kerf' => 'saw kerf',

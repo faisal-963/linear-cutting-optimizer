@@ -25,6 +25,7 @@ class CuttingPlanService
     /** @param  array  $input  the whole job again, not only what changed */
     public function update(CuttingPlan $plan, string $name, array $input): CuttingPlan
     {
+        $plan->assertNotCut();
         $plan->update($this->calculate($name, $input));
 
         return $plan;

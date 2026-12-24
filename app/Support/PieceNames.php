@@ -29,6 +29,15 @@ class PieceNames
         }, $rows);
     }
 
+    /** The English name of a profile from config, whatever language it came in; any other name stays as it is. */
+    public static function original(string $profile): string
+    {
+        static $arabic = null;
+        $arabic ??= json_decode(file_get_contents(lang_path('ar.json')), true);
+
+        return array_search($profile, $arabic, true) ?: $profile;
+    }
+
     /** "W1 Frame horizontal": the window reference stays in front, only the name is translated. */
     private static function name(string $text): string
     {

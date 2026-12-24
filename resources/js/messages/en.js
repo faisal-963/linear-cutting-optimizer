@@ -47,7 +47,7 @@ export default {
         mark: 'Piece {mark} in the plan',
     },
 
-    undo: { action: 'Undo', removed: 'Line removed.', cleared: 'List cleared.', replaced: 'The sample replaced your list.', replacedByPlan: 'The saved plan replaced your list.' },
+    undo: { action: 'Undo', removed: 'Line removed.', cleared: 'List cleared.', replaced: 'The sample replaced your list.', replacedByPlan: 'The saved plan replaced your list.', offcuts: 'Offcuts taken from your stock.' },
 
     settings: {
         title: 'Stock and saw',
@@ -72,6 +72,24 @@ export default {
         of: '{field}, offcut {line}',
         remove: 'Remove offcut {line}',
     },
+
+    stock: {
+        title: 'My offcut stock',
+        open: 'My offcut stock',
+        hint: 'What is on your shelf. When you mark a saved plan as cut, this list follows by itself.',
+        empty: 'Your shelf is empty. Add offcuts, or mark a saved plan as cut and its leftovers come in.',
+        save: 'Save',
+        use: 'Save and use in this job',
+    },
+
+    cost: {
+        price: 'Price of one bar',
+        hint: 'Enter it to see what the plan costs.',
+        bars: 'New bars cost',
+        waste: 'Of that, waste',
+    },
+
+    export: { bar: 'Bar', from: 'Starts at' },
 
     window: {
         title: 'Window helper',
@@ -98,6 +116,9 @@ export default {
     plan: {
         title: 'Cutting plan',
         print: 'Print',
+        cut: 'It has been cut',
+        cutHint: 'Cut on the saw already? Then its offcuts go into your stock.',
+        isCut: 'This plan has been cut. Its offcuts are in your stock.',
         empty: 'Your bars appear here, drawn to scale. Fill in the cut list, then calculate the plan.',
         stale: 'The inputs have changed. This plan is for the previous ones.',
         failed: 'The plan could not be calculated',
@@ -138,8 +159,9 @@ export default {
         empty: 'No saved plans yet. Calculate a plan, then press Save.',
         loading: 'Loading…',
         more: 'Show more',
+        cut: 'Cut',
         close: 'Close',
-        signInHint: 'Calculating needs no account. Sign in to save plans and open them again.',
+        signInHint: 'Calculating needs no account. Sign in to save plans and to keep your offcut stock.',
         gone: 'This plan is no longer in your account. You can save it as a new one.',
         email: 'Email',
         password: 'Password',
@@ -174,5 +196,5 @@ export default {
         scrap: 'Scrap',
     },
 
-    finder: { material: 'Material', action: 'Action', plan: 'Plan', window: 'Open the window helper', goPlan: 'Go to the plan', goProfile: 'Go to {name}', print: 'Print the plan' },
+    finder: { material: 'Material', action: 'Action', plan: 'Plan', window: 'Open the window helper', goPlan: 'Go to the plan', goProfile: 'Go to {name}', print: 'Print the plan', export: 'Export the plan to Excel' },
 };

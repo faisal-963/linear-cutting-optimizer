@@ -1,17 +1,18 @@
 <script setup>
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { api } from '../api';
 import { auth } from '../auth';
 import { percent } from '../format';
 import { date, t } from '../kit/i18n';
 import RemoveButton from './RemoveButton.vue';
+import SignInForm from './SignInForm.vue';
 
 /**
  * Saving the current job, and the list of saved plans. Both need an account, so without one the
  * dialog first asks for it and then carries on with what the user wanted to do.
  */
 const props = defineProps({
-    opened: { type: Object, default: null }, // the saved plan on screen: { id, name }
+    opened: { type: Object, default: null }, // the saved plan on screen: { id, name, cut_at }
     suggestedName: { type: String, default: '' },
     snapshot: { type: Function, required: true }, // () → the inputs of the current job
 });
@@ -54,25 +55,7 @@ async function attempt(action) {
     }
 }
 
-// ---- Account ----
-const email = ref('');
-const password = ref('');
-
-async function signIn() {
-    await attempt(async () => {
-        auth.setToken(await api.login({ email: email.value, password: password.value }));
-        password.value = '';
-    });
-    if (auth.token) await enter();
-}
-
-/** The account created by the database seeder. */
-function useDemo() {
-    email.value = 'demo@example.com';
-    password.value = 'password';
-    signIn();
-}
-
+// ---- Account (signing in: SignInForm.vue) ----
 function signOut() {
     api.logout().catch(() => {}); // the token is forgotten here in any case
     auth.setToken(null);
@@ -82,13 +65,15 @@ function signOut() {
 
 // ---- Saving ----
 const name = ref('');
+// A plan that was cut stays as it was, so changes to it can only be saved as a new plan.
+const changeable = computed(() => props.opened !== null && !props.opened.cut_at);
 
 const save = (id) =>
     attempt(async () => {
         const job = props.snapshot();
         const body = { ...job, name: name.value };
         const plan = id ? await update(id, body) : await api.savePlan(body);
-        emit('saved', { id: plan.id, name: plan.name, job });
+        emit('saved', { id: plan.id, name: plan.name, cut_at: plan.cut_at, job });
         close();
     });
 
@@ -146,21 +131,13 @@ async function remove(id) {
 
             <p v-if="error" class="mb-3 border-s-4 border-danger bg-paper px-3 py-2 text-danger" role="alert">{{ error }}</p>
 
-            <form v-if="!auth.token" class="space-y-3" @submit.prevent="signIn">
-                <p class="text-soft">{{ t('plans.signInHint') }}</p>
-                <label class="block"><span class="font-semibold">{{ t('plans.email') }}</span><input v-model="email" data-first type="email" required autocomplete="username" class="input" /></label>
-                <label class="block"><span class="font-semibold">{{ t('plans.password') }}</span><input v-model="password" type="password" required autocomplete="current-password" class="input" /></label>
-                <div class="flex flex-wrap gap-2">
-                    <button type="submit" class="btn" :disabled="busy">{{ t('plans.signIn') }}</button>
-                    <button type="button" class="btn-secondary" :disabled="busy" @click="useDemo">{{ t('plans.demo') }}</button>
-                </div>
-            </form>
+            <SignInForm v-if="!auth.token" @signed-in="enter" />
 
-            <form v-else-if="mode === 'save'" class="space-y-3" @submit.prevent="save(opened?.id)">
+            <form v-else-if="mode === 'save'" class="space-y-3" @submit.prevent="save(changeable ? opened.id : null)">
                 <label class="block"><span class="font-semibold">{{ t('plans.name') }}</span><input v-model="name" data-first required maxlength="120" class="input" /></label>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="submit" class="btn" :disabled="busy">{{ t(opened ? 'plans.update' : 'plans.save') }}</button>
-                    <button v-if="opened" type="button" class="btn-secondary" :disabled="busy || !name.trim()" @click="save()">{{ t('plans.saveNew') }}</button>
+                    <button type="submit" class="btn" :disabled="busy">{{ t(changeable ? 'plans.update' : 'plans.save') }}</button>
+                    <button v-if="changeable" type="button" class="btn-secondary" :disabled="busy || !name.trim()" @click="save()">{{ t('plans.saveNew') }}</button>
                     <button type="button" class="row-action ms-auto" @click="show('list')">{{ t('plans.title') }}</button>
                 </div>
             </form>
@@ -180,7 +157,7 @@ async function remove(id) {
                             @click="open(plan.id)"
                         >
                             <span class="block truncate font-semibold">{{ plan.name }}</span>
-                            <span class="block text-sm text-soft">{{ t('plan.candidate', { bars: t('plan.bars', { n: plan.new_bars_used }), waste: percent(plan.waste_percent) }) }} · {{ date(plan.created_at) }}</span>
+                            <span class="block text-sm text-soft">{{ t('plan.candidate', { bars: t('plan.bars', { n: plan.new_bars_used }), waste: percent(plan.waste_percent) }) }} · {{ date(plan.created_at) }}<template v-if="plan.cut_at"> · {{ t('plans.cut') }}</template></span>
                         </button>
                         <button v-if="deleting === plan.id" type="button" class="btn-danger" :disabled="busy" @click="remove(plan.id)">{{ t('plans.confirmDelete') }}</button>
                         <RemoveButton v-else class="w-10 bg-paper" :label="t('plans.delete', { name: plan.name })" @click="deleting = plan.id" />

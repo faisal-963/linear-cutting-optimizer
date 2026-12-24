@@ -2,11 +2,13 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
 import CutListTable from './components/CutListTable.vue';
 import MaterialPicker from './components/MaterialPicker.vue';
+import OffcutStockDialog from './components/OffcutStockDialog.vue';
 import OffcutTable from './components/OffcutTable.vue';
 import PlansDialog from './components/PlansDialog.vue';
 import ResultPanel from './components/ResultPanel.vue';
 import SettingsPanel from './components/SettingsPanel.vue';
 import WindowHelper from './components/WindowHelper.vue';
+import { downloadCsv } from './csv';
 import { percent } from './format';
 import { useJob } from './job';
 import BrandMark from './kit/BrandMark.vue';
@@ -20,7 +22,7 @@ import { pieceKey, pieceKinds } from './pieces';
  * list; on a phone it follows it, and the bar at the bottom of the list always leads there.
  */
 const job = useJob();
-const { settings, items, offcuts, result, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, replaceWithSample, selectPreset, clear, opened, unsaved } = job;
+const { settings, barPrice, items, offcuts, result, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, replaceWithSample, selectPreset, clear, opened, unsaved } = job;
 onMounted(job.loadPresets);
 
 watchEffect(() => (document.title = t('app.name')));
@@ -29,6 +31,7 @@ const finder = ref(null);
 const plan = ref(null);
 const helper = ref(null);
 const plans = ref(null);
+const stock = ref(null);
 const fields = computed(() => error.value?.fields ?? {});
 
 /** Which piece of the plan each cut-list row became: { 'profile|label|length': { mark, style } }. */
@@ -72,6 +75,14 @@ function openPlan(saved) {
     show(plan.value.$el);
 }
 
+/** One line per cut, in the order of the saw. */
+function exportPlan() {
+    const lines = result.value.profiles.flatMap(({ profile, bars }) =>
+        bars.flatMap((bar, index) => bar.cuts.map((cut) => [profile, index + 1, bar.stock_length, cut.label, cut.length, cut.position])),
+    );
+    downloadCsv(t('plan.title'), [t('list.profile'), t('export.bar'), t('settings.stock_length'), t('list.name'), t('list.length'), t('export.from')], lines);
+}
+
 async function printPlan() {
     await nextTick();
     window.print();
@@ -85,6 +96,7 @@ const commands = computed(() => {
         action(t('list.sample'), replaceWithSample),
         action(t('list.clear'), clear),
         action(t('plans.title'), () => plans.value.show('list')),
+        action(t('stock.title'), () => stock.value.show()),
         ...presets.value.map(({ key }) => ({ label: t('material.choose', { name: t(`material.${key}.label`) }), hint: t('finder.material'), run: () => selectPreset(key) })),
     ];
     if (preset.value?.window_helper) list.push(action(t('finder.window'), () => helper.value.open()));
@@ -92,7 +104,7 @@ const commands = computed(() => {
         const hint = t('finder.plan');
         list.push({ label: t('finder.goPlan'), hint, run: () => show(plan.value.$el) });
         result.value.profiles.forEach(({ profile }, i) => list.push({ label: t('finder.goProfile', { name: profile }), hint, run: () => show(document.getElementById(`profile-${i}`)) }));
-        if (!stale.value) list.push({ label: t('plans.save'), hint, run: () => plans.value.show('save') }, { label: t('finder.print'), hint, run: printPlan });
+        if (!stale.value) list.push({ label: t('plans.save'), hint, run: () => plans.value.show('save') }, { label: t('finder.print'), hint, run: printPlan }, { label: t('finder.export'), hint, run: exportPlan });
     }
     return list;
 });
@@ -139,7 +151,7 @@ const commands = computed(() => {
 
                     <div class="mt-1 space-y-1">
                         <SettingsPanel v-model="settings" :errors="fields" />
-                        <OffcutTable v-model="offcuts" :errors="fields" :fresh="fresh" @add-row="job.addOffcut" @remove="(index) => job.removeFrom('offcuts', index)" />
+                        <OffcutTable v-model="offcuts" :errors="fields" :fresh="fresh" @add-row="job.addOffcut" @remove="(index) => job.removeFrom('offcuts', index)" @open-stock="stock.show()" />
                         <WindowHelper v-if="preset?.window_helper" ref="helper" @add="job.addGenerated" />
                     </div>
 
@@ -158,13 +170,14 @@ const commands = computed(() => {
                     </div>
                 </form>
 
-                <ResultPanel id="plan" ref="plan" :result="result" :version="version" :stale="stale" :error="error" :material="preset?.key" :saved-as="opened?.name" :unsaved="unsaved" @run="presets.length ? calculate() : job.loadPresets()" @save="plans.show('save')" @print="printPlan" />
+                <ResultPanel id="plan" ref="plan" v-model:bar-price="barPrice" :result="result" :version="version" :stale="stale" :error="error" :material="preset?.key" :saved-as="opened?.name" :unsaved="unsaved" :cut="Boolean(opened?.cut_at)" @run="presets.length ? calculate() : job.loadPresets()" @save="plans.show('save')" @print="printPlan" @export="exportPlan" @cut="job.markCut()" />
             </div>
         </main>
 
         <footer class="px-4 pb-8 text-sm text-soft sm:px-6 print:hidden">{{ t('app.footer') }}</footer>
 
         <QuickFinder ref="finder" :commands="commands" />
+        <OffcutStockDialog ref="stock" :suggestions="suggestions" @use="job.useStock" />
         <PlansDialog
             ref="plans"
             :opened="opened"

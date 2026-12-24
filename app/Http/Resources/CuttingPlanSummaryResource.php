@@ -20,6 +20,7 @@ class CuttingPlanSummaryResource extends JsonResource
             'name' => $this->name,
             'new_bars_used' => $this->new_bars_used,
             'waste_percent' => (float) $this->waste_percent,
+            'cut_at' => $this->cut_at?->toIso8601String(),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

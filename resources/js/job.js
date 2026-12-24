@@ -15,6 +15,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** Everything about the current job: its inputs, the plan the server made from them, and the actions on both. */
 export function useJob() {
     const settings = reactive({ stock_length: 6000, kerf: 4, end_trim: 10, min_offcut: 500 });
+    const barPrice = ref(''); // only for the cost of the plan, the plan itself does not depend on it
     const items = ref([]);
     const offcuts = ref([]);
     const rows = () => ({ items: items.value.map(withoutId), offcuts: offcuts.value.map(withoutId) });
@@ -81,13 +82,14 @@ export function useJob() {
 
     /** Puts another job in place of this one. Work that is saved nowhere else can be brought back. */
     function replaceJob(text, load) {
-        const before = { presetKey: presetKey.value, settings: { ...settings }, items: items.value, offcuts: offcuts.value, opened: opened.value };
+        const before = { presetKey: presetKey.value, settings: { ...settings }, barPrice: barPrice.value, items: items.value, offcuts: offcuts.value, opened: opened.value };
         const own = items.value.length && !same(rows(), sample.value) && (!opened.value || unsaved.value);
         load();
         const loaded = snapshot();
         const bringBack = () => {
             presetKey.value = before.presetKey;
             Object.assign(settings, before.settings);
+            barPrice.value = before.barPrice;
             items.value = before.items;
             offcuts.value = before.offcuts;
             opened.value = before.opened;
@@ -109,42 +111,54 @@ export function useJob() {
     function selectPreset(key) {
         const now = rows();
         const untouched = (list) => !now[list].length || same(now[list], sample.value[list]);
+        if (key !== presetKey.value) barPrice.value = ''; // another material has another price
         presetKey.value = key;
         Object.assign(settings, preset.value.settings);
         if (untouched('items') && untouched('offcuts')) loadSample();
     }
 
     // ---- Saved plans (PlansDialog.vue does the saving, this is what they mean for the job on screen) ----
-    const snapshot = () => ({ material: presetKey.value, ...settings, ...rows() });
-    const opened = ref(null); // the saved plan this job came from: { id, name, job: its inputs as saved }
+    const snapshot = () => ({ material: presetKey.value, bar_price: barPrice.value || null, ...settings, ...rows() });
+    const opened = ref(null); // the saved plan this job came from: { id, name, cut_at, job: its inputs as saved }
     const unsaved = computed(() => opened.value !== null && !same(snapshot(), opened.value.job));
 
     /** Shows a saved plan with the result that was stored with it, without calculating again. */
     function openPlan(plan) {
-        const { id, name, input, result: stored } = localize(plan);
+        const { id, name, cut_at, input, result: stored } = localize(plan);
         replaceJob('undo.replacedByPlan', () => {
             latest++; // forget an answer that is still on its way
             loading.value = false;
             error.value = null;
             if (presets.value.some(({ key }) => key === input.material)) presetKey.value = input.material;
             for (const field of Object.keys(settings)) settings[field] = stored.settings[field];
+            barPrice.value = input.bar_price ?? '';
             // Built field by field: the database may hand back the fields of a JSON column in another order.
             items.value = input.items.map(({ profile, label, length, quantity }) => row({ profile, label: label ?? '', length, quantity }));
             offcuts.value = (input.offcuts ?? []).map(({ profile, length, quantity }) => row({ profile, length, quantity: quantity ?? 1 }));
             result.value = stored;
             planned.value = JSON.parse(JSON.stringify({ ...settings, ...rows() }));
             version.value++;
-            markSaved({ id, name, job: snapshot() });
+            markSaved({ id, name, cut_at, job: snapshot() });
         });
     }
 
-    const markSaved = ({ id, name, job }) => (opened.value = { id, name, job: JSON.parse(JSON.stringify(job)) });
+    const markSaved = ({ id, name, cut_at, job }) => (opened.value = { id, name, cut_at, job: JSON.parse(JSON.stringify(job)) });
+    /** Books the offcuts of the saved plan into the user's stock. */
+    async function markCut() {
+        try {
+            const { cut_at } = await api.cutPlan(opened.value.id);
+            opened.value = { ...opened.value, cut_at };
+            error.value = null;
+        } catch (e) {
+            error.value = { message: e.message, fields: {} };
+        }
+    }
     /** The plan was deleted or the user signed out: the job stays on screen, but belongs to no saved plan. */
     const forgetPlan = () => (opened.value = null);
 
     // ---- The job stays in this browser, so a refresh or a closed tab loses nothing ----
-    watch([presetKey, settings, items, offcuts, opened], () => {
-        if (presetKey.value) localStorage.setItem(STORAGE_KEY, JSON.stringify({ preset: presetKey.value, settings, ...rows(), opened: opened.value }));
+    watch([presetKey, settings, barPrice, items, offcuts, opened], () => {
+        if (presetKey.value) localStorage.setItem(STORAGE_KEY, JSON.stringify({ preset: presetKey.value, settings, barPrice: barPrice.value, ...rows(), opened: opened.value }));
     }, { deep: true });
 
     /** Brings back the job of the last visit. False if there is none, or its material no longer exists. */
@@ -161,6 +175,7 @@ export function useJob() {
         presetKey.value = material.key;
         sample.value = { items: material.items, offcuts: material.offcuts };
         Object.assign(settings, saved.settings);
+        barPrice.value = saved.barPrice ?? '';
         items.value = saved.items.map(row);
         offcuts.value = saved.offcuts.map(row);
         opened.value = saved.opened ?? null;
@@ -197,6 +212,14 @@ export function useJob() {
     }
     const addItem = () => add(items, { profile: items.value.at(-1)?.profile ?? suggestions.value[0] ?? '', label: '', length: null, quantity: 1 });
     const addOffcut = () => add(offcuts, { profile: suggestions.value[0] ?? '', length: null, quantity: 1 });
+    /** Takes the offcuts from the user's stock that this job has a use for. */
+    function useStock(stock) {
+        const before = offcuts.value;
+        const profiles = new Set(items.value.map((item) => item.profile.trim().toLowerCase()));
+        offcuts.value = localize(stock).filter((offcut) => profiles.has(offcut.profile.toLowerCase())).map(row);
+        fresh.value = offcuts.value.map(({ id }) => id);
+        offerUndo({ text: 'undo.offcuts', run: () => (offcuts.value = before) });
+    }
     /** Rows copied from a spreadsheet, pasted into row `index`; an empty row there is used up. Returns how many came in. */
     function pasteItems(text, index) {
         const pasted = rowsFromClipboard(text, items.value[index]?.profile || suggestions.value[0]).map(row);
@@ -227,5 +250,5 @@ export function useJob() {
         },
     );
 
-    return { settings, items, offcuts, result, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, loadPresets, replaceWithSample, selectPreset, addItem, addOffcut, addGenerated, pasteItems, removeFrom, clear, snapshot, opened, unsaved, openPlan, markSaved, forgetPlan };
+    return { settings, barPrice, items, offcuts, result, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, loadPresets, replaceWithSample, selectPreset, addItem, addOffcut, addGenerated, pasteItems, removeFrom, clear, snapshot, opened, unsaved, openPlan, markSaved, markCut, useStock, forgetPlan };
 }

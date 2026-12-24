@@ -30,4 +30,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(CuttingPlan::class);
     }
+
+    public function offcuts(): HasMany
+    {
+        return $this->hasMany(Offcut::class);
+    }
 }

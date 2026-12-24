@@ -8,6 +8,7 @@ use App\Http\Resources\CuttingPlanResource;
 use App\Http\Resources\CuttingPlanSummaryResource;
 use App\Models\CuttingPlan;
 use App\Services\Plans\CuttingPlanService;
+use App\Services\Plans\OffcutStock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -21,7 +22,7 @@ class CuttingPlanController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $plans = $request->user()->cuttingPlans()
-            ->select(['id', 'name', 'new_bars_used', 'waste_percent', 'created_at'])
+            ->select(['id', 'name', 'new_bars_used', 'waste_percent', 'cut_at', 'created_at'])
             ->latest()->latest('id')
             ->paginate(20);
 
@@ -47,6 +48,15 @@ class CuttingPlanController extends Controller
         Gate::authorize('update', $plan);
 
         return new CuttingPlanResource($this->plans->update($plan, $request->validated('name'), $request->jobInput()));
+    }
+
+    /** The plan was cut on the saw: its offcuts are booked into the user's stock. */
+    public function cut(CuttingPlan $plan, OffcutStock $stock): CuttingPlanSummaryResource
+    {
+        Gate::authorize('update', $plan);
+        $stock->markAsCut($plan);
+
+        return new CuttingPlanSummaryResource($plan);
     }
 
     public function destroy(CuttingPlan $plan): Response

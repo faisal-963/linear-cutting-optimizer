@@ -4,12 +4,13 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Services\Plans\CuttingPlanService;
+use App\Services\Plans\OffcutStock;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /** Demo account and two example plans, all fictional data. */
-    public function run(CuttingPlanService $plans): void
+    /** Demo account, a few offcuts on the shelf and example plans, all fictional data. */
+    public function run(CuttingPlanService $plans, OffcutStock $stock): void
     {
         // Safe to run more than once (the Docker entrypoint seeds on every start).
         if (User::where('email', 'demo@example.com')->exists()) {
@@ -23,8 +24,16 @@ class DatabaseSeeder extends Seeder
             'password' => 'password',
         ]);
 
+        $stock->replace($user, [
+            ['profile' => 'Frame', 'length' => 1650, 'quantity' => 2],
+            ['profile' => 'Sash', 'length' => 1300, 'quantity' => 1],
+            ['profile' => 'Mullion', 'length' => 1450, 'quantity' => 1],
+            ['profile' => 'Mullion', 'length' => 2000, 'quantity' => 1],
+        ]);
+
         $plans->create($user, 'Demo: two sliding windows', [
             'material' => 'pvc',
+            'bar_price' => 14.5,
             'stock_length' => 6000,
             'kerf' => 4,
             'end_trim' => 10,

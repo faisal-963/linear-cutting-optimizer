@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CuttingPlanController;
+use App\Http\Controllers\Api\OffcutController;
 use App\Http\Controllers\Api\OptimizeController;
 use App\Http\Controllers\Api\PresetController;
 use App\Http\Controllers\Api\WindowController;
@@ -26,4 +27,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/plans/{plan}', [CuttingPlanController::class, 'show']);
     Route::put('/plans/{plan}', [CuttingPlanController::class, 'update']);
     Route::delete('/plans/{plan}', [CuttingPlanController::class, 'destroy']);
+    Route::post('/plans/{plan}/cut', [CuttingPlanController::class, 'cut']);
+
+    Route::get('/offcuts', [OffcutController::class, 'index']);
+    Route::put('/offcuts', [OffcutController::class, 'update']);
 });
