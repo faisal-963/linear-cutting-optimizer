@@ -14,6 +14,12 @@ Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business sy
 |---|---|---|
 | ![Arabic](docs/screenshots/pvc-ar.jpg) | ![Timber](docs/screenshots/timber.jpg) | ![Steel](docs/screenshots/steel.jpg) |
 
+| Which bar length is cheaper? | Where the waste comes from |
+|---|---|
+| ![Comparing bar lengths](docs/screenshots/compare-lengths.jpg) | ![Waste report](docs/screenshots/report.jpg) |
+| **A label for every piece** | **The offcuts on the shelf** |
+| ![Piece labels](docs/screenshots/labels.jpg) | ![Offcut stock](docs/screenshots/offcut-stock.jpg) |
+
 All data in this repository (demo user, cut lists, window deduction rules) is fictional and for demonstration only.
 
 ---
@@ -40,6 +46,9 @@ All data in this repository (demo user, cut lists, window deduction rules) is fi
 - **Saved plans:** sign in to save a plan under a name, open it again exactly as it was, change it or delete it. Opening a plan never loses unsaved work: one press brings it back. Laravel Sanctum tokens, which expire after a working day.
 - **Offcut stock:** each user keeps a list of the offcuts on the shelf and brings the fitting ones into a job. When a saved plan is marked as cut, the offcuts it used leave the stock and its reusable leftovers come in.
 - **Cost of a plan:** enter the price of a bar and see what the new bars cost and how much of that is waste.
+- **Which bar length is cheaper?** The same job is planned on every length that suppliers sell, and one press takes over the best one.
+- **Waste report** of the last six months, from the plans marked as cut: waste by month and by profile, and how many bars the offcuts saved.
+- **Labels** for the pieces in the order of the saw, 24 on an A4 sheet, each with its letter, its length and where it sat on the bar.
 - **CSV export** of the plan for Excel, one line per cut.
 - **Vue.js UI in three steps:** material, cut list, plan. The first sample is planned straight away, and a plan is marked as out of date as soon as an input changes.
 - **Bars drawn to scale:** kerf, trim, pieces, reusable offcuts and scrap in their real order, with a dimension line measured from the saw's stop. Every kind of piece has a letter as well as a colour, and each bar can be read with the mouse, a finger or the arrow keys.
@@ -134,6 +143,7 @@ Base URL: `/api`. All lengths are whole millimetres. Send `Accept-Language: ar` 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | `POST` | `/api/optimize` | public | Optimise a cut list and return the plan (nothing is saved) |
+| `POST` | `/api/compare-lengths` | public | The same body as `/optimize`: one row per bar length on offer (`cutting.lengths_on_offer`), the best first |
 | `GET` | `/api/presets` | public | Material presets with settings and a sample job |
 | `GET` | `/api/windows/types` | public | Window types known to the helper |
 | `POST` | `/api/windows/cut-list` | public | Generate cut-list lines for a window |
@@ -145,6 +155,7 @@ Base URL: `/api`. All lengths are whole millimetres. Send `Accept-Language: ar` 
 | `PUT` | `/api/plans/{id}` | token | Replace the name and the job, and calculate again (owner only) |
 | `DELETE` | `/api/plans/{id}` | token | Delete a saved plan (owner only) |
 | `POST` | `/api/plans/{id}/cut` | token | The plan was cut: update the offcut stock. Only once; the plan can no longer be changed |
+| `GET` | `/api/report` | token | Material and waste of the last six months, in total, by month and by profile |
 | `GET` | `/api/offcuts` | token | Your offcut stock |
 | `PUT` | `/api/offcuts` | token | Replace your offcut stock with the list sent |
 
@@ -302,6 +313,8 @@ GitHub Actions (`.github/workflows/tests.yml`) runs the PHPUnit suite on SQLite 
 
 ## Project structure
 
+The map of the code, feature by feature, is in [docs/architecture.md](docs/architecture.md).
+
 ```
 app/
 ├── Services/
@@ -311,9 +324,10 @@ app/
 │   │   ├── Bar.php, Cut.php, Piece.php
 │   │   ├── CuttingJob.php, CuttingSettings.php, CutItem.php, StockOffcut.php
 │   │   ├── ProfileResult.php, OptimizationResult.php, SummarisesBars.php
+│   │   ├── LengthComparison.php    # The same job on every bar length on offer
 │   │   ├── WindowCutListGenerator.php
 │   │   └── Exceptions/             # CuttingException, PieceTooLongException
-│   └── Plans/                      # CuttingPlanService saves plans, OffcutStock keeps the offcuts
+│   └── Plans/                      # CuttingPlanService saves plans, OffcutStock keeps the offcuts, CuttingReport sums up the waste
 ├── Http/
 │   ├── Controllers/Api/            # Thin controllers
 │   ├── Requests/                   # Form Requests (validation + mapping to domain objects)
@@ -349,10 +363,9 @@ Dockerfile, docker-compose.yml, docker/entrypoint.sh
 
 ## Roadmap
 
-- Printable labels for the pieces.
 - Exact solver (e.g. column generation / ILP) for small jobs, compared against the heuristics.
 - Mitre cuts: account for 45° angle waste on welded frame corners.
-- Multiple stock lengths per profile (e.g. 5800 and 6500 mm bars).
+- Several stock lengths mixed in one plan (e.g. 5800 and 6500 mm bars).
 
 ## License
 

@@ -2,15 +2,18 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CuttingPlanController;
+use App\Http\Controllers\Api\LengthComparisonController;
 use App\Http\Controllers\Api\OffcutController;
 use App\Http\Controllers\Api\OptimizeController;
 use App\Http\Controllers\Api\PresetController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\WindowController;
 use Illuminate\Support\Facades\Route;
 
 // Public: the optimiser, the material presets and the window helper need no account.
 Route::middleware('throttle:60,1')->group(function () {
     Route::post('/optimize', OptimizeController::class);
+    Route::post('/compare-lengths', LengthComparisonController::class);
     Route::get('/presets', PresetController::class);
     Route::get('/windows/types', [WindowController::class, 'types']);
     Route::post('/windows/cut-list', [WindowController::class, 'cutList']);
@@ -31,4 +34,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/offcuts', [OffcutController::class, 'index']);
     Route::put('/offcuts', [OffcutController::class, 'update']);
+
+    Route::get('/report', ReportController::class);
 });

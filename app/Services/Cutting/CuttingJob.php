@@ -46,4 +46,12 @@ final class CuttingJob
 
         return new self($settings, $items, $offcuts);
     }
+
+    /** The same job on new bars of another length. */
+    public function onBarsOf(int $length): self
+    {
+        $settings = new CuttingSettings($length, $this->settings->kerf, $this->settings->endTrim, $this->settings->minOffcut);
+
+        return new self($settings, $this->items, $this->offcuts);
+    }
 }

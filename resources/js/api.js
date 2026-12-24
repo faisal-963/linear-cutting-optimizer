@@ -51,6 +51,7 @@ const data = async (...args) => (await request(...args)).data;
 
 export const api = {
     optimize: (job) => data('POST', '/api/optimize', job),
+    compareLengths: (job) => data('POST', '/api/compare-lengths', job),
     presets: () => data('GET', '/api/presets'),
     windowTypes: () => data('GET', '/api/windows/types'),
     windowCutList: (window) => data('POST', '/api/windows/cut-list', window),
@@ -65,6 +66,8 @@ export const api = {
     updatePlan: (id, plan) => data('PUT', `/api/plans/${id}`, plan),
     deletePlan: (id) => request('DELETE', `/api/plans/${id}`),
     cutPlan: (id) => data('POST', `/api/plans/${id}/cut`),
+
+    report: () => data('GET', '/api/report'),
 
     offcuts: () => data('GET', '/api/offcuts'),
     saveOffcuts: (offcuts) => data('PUT', '/api/offcuts', { offcuts }),

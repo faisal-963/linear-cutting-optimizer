@@ -231,6 +231,13 @@ export function useJob() {
     }
     const addGenerated = (generated) => add(items, ...localize(generated));
 
+    /** Takes another bar length and plans again; the price follows it, metre for metre. */
+    function useLength(length) {
+        if (barPrice.value) barPrice.value = Math.round((barPrice.value / settings.stock_length) * length * 100) / 100;
+        settings.stock_length = length;
+        return run();
+    }
+
     function clear() {
         const before = { items: items.value, opened: opened.value };
         offerUndo({ text: 'undo.cleared', run: () => ((items.value = [...before.items, ...items.value]), (opened.value = before.opened)) });
@@ -250,5 +257,5 @@ export function useJob() {
         },
     );
 
-    return { settings, barPrice, items, offcuts, result, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, loadPresets, replaceWithSample, selectPreset, addItem, addOffcut, addGenerated, pasteItems, removeFrom, clear, snapshot, opened, unsaved, openPlan, markSaved, markCut, useStock, forgetPlan };
+    return { settings, barPrice, items, offcuts, result, planned, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, loadPresets, replaceWithSample, selectPreset, addItem, addOffcut, addGenerated, pasteItems, removeFrom, clear, useLength, snapshot, opened, unsaved, openPlan, markSaved, markCut, useStock, forgetPlan };
 }

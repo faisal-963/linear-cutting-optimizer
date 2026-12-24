@@ -6,7 +6,7 @@ export default {
         tagline: 'Cut your stock lengths with the least waste',
         footer: 'Demo project with fictional data. Material settings are typical starting values, and the window deduction rules are illustrative, not manufacturer formulas.',
     },
-    unit: { mm: '{n} mm', mmShort: 'mm', pieces: 'pcs' },
+    unit: { m: '{n} m', mm: '{n} mm', mmShort: 'mm', pieces: 'pcs' },
     errors: {
         401: 'Please sign in first.',
         403: 'You may not do this.',
@@ -87,6 +87,40 @@ export default {
         hint: 'Enter it to see what the plan costs.',
         bars: 'New bars cost',
         waste: 'Of that, waste',
+    },
+
+    compare: {
+        title: 'Which bar length is cheaper?',
+        summary: 'Compare the lengths on the market',
+        better: 'With {length} bars you buy {saved} less.',
+        already: 'Your bar length is already the best for this job.',
+        row: '{bars}, {bought} to buy, waste {waste}',
+        current: 'Your length',
+        use: 'Use this length',
+        hint: 'Best first: the fewest metres to buy. Enter the price of a bar to compare money.',
+        priceHint: 'Best first. The price of the other lengths is worked out from yours, metre for metre.',
+    },
+
+    labels: {
+        title: 'Piece labels',
+        open: 'Labels',
+        hint: '{pieces}, in the order of the saw. 24 labels fit on an A4 sheet.',
+        back: 'Back to the plan',
+    },
+
+    report: {
+        title: 'Waste and material',
+        open: 'Reports',
+        hint: 'The last six months, from the plans you marked as cut.',
+        empty: 'Nothing to report yet. Save a plan and mark it as cut.',
+        plans: { one: 'In {n} job', other: 'In {n} jobs' },
+        saved: 'Bars saved',
+        savedNote: { one: 'By using {n} offcut', other: 'By using {n} offcuts' },
+        pieces: 'Pieces cut',
+        used: 'Material used (mm)',
+        byMonth: 'Waste by month',
+        byProfile: 'Where the waste comes from',
+        row: '{waste} ({percent}), {bars}',
     },
 
     export: { bar: 'Bar', from: 'Starts at' },

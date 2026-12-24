@@ -4,7 +4,9 @@ import CutListTable from './components/CutListTable.vue';
 import MaterialPicker from './components/MaterialPicker.vue';
 import OffcutStockDialog from './components/OffcutStockDialog.vue';
 import OffcutTable from './components/OffcutTable.vue';
+import PieceLabels from './components/PieceLabels.vue';
 import PlansDialog from './components/PlansDialog.vue';
+import ReportDialog from './components/ReportDialog.vue';
 import ResultPanel from './components/ResultPanel.vue';
 import SettingsPanel from './components/SettingsPanel.vue';
 import WindowHelper from './components/WindowHelper.vue';
@@ -22,7 +24,7 @@ import { pieceKey, pieceKinds } from './pieces';
  * list; on a phone it follows it, and the bar at the bottom of the list always leads there.
  */
 const job = useJob();
-const { settings, barPrice, items, offcuts, result, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, replaceWithSample, selectPreset, clear, opened, unsaved } = job;
+const { settings, barPrice, items, offcuts, result, planned, version, stale, error, loading, presets, preset, fresh, suggestions, undoable, undo, run, replaceWithSample, selectPreset, clear, opened, unsaved } = job;
 onMounted(job.loadPresets);
 
 watchEffect(() => (document.title = t('app.name')));
@@ -32,6 +34,8 @@ const plan = ref(null);
 const helper = ref(null);
 const plans = ref(null);
 const stock = ref(null);
+const report = ref(null);
+const labels = ref(false); // the sheet of piece labels is shown instead of the job
 const fields = computed(() => error.value?.fields ?? {});
 
 /** Which piece of the plan each cut-list row became: { 'profile|label|length': { mark, style } }. */
@@ -97,6 +101,7 @@ const commands = computed(() => {
         action(t('list.clear'), clear),
         action(t('plans.title'), () => plans.value.show('list')),
         action(t('stock.title'), () => stock.value.show()),
+        action(t('report.title'), () => report.value.show()),
         ...presets.value.map(({ key }) => ({ label: t('material.choose', { name: t(`material.${key}.label`) }), hint: t('finder.material'), run: () => selectPreset(key) })),
     ];
     if (preset.value?.window_helper) list.push(action(t('finder.window'), () => helper.value.open()));
@@ -104,7 +109,7 @@ const commands = computed(() => {
         const hint = t('finder.plan');
         list.push({ label: t('finder.goPlan'), hint, run: () => show(plan.value.$el) });
         result.value.profiles.forEach(({ profile }, i) => list.push({ label: t('finder.goProfile', { name: profile }), hint, run: () => show(document.getElementById(`profile-${i}`)) }));
-        if (!stale.value) list.push({ label: t('plans.save'), hint, run: () => plans.value.show('save') }, { label: t('finder.print'), hint, run: printPlan }, { label: t('finder.export'), hint, run: exportPlan });
+        if (!stale.value) list.push({ label: t('plans.save'), hint, run: () => plans.value.show('save') }, { label: t('finder.print'), hint, run: printPlan }, { label: t('labels.title'), hint, run: () => (labels.value = true) }, { label: t('finder.export'), hint, run: exportPlan });
     }
     return list;
 });
@@ -127,10 +132,14 @@ const commands = computed(() => {
                 <kbd dir="ltr" class="hidden border border-line px-1.5 font-mono text-xs sm:block">Ctrl K</kbd>
             </button>
             <button type="button" class="rounded-md border border-line px-3 py-1.5 font-semibold hover:border-act hover:text-act" @click="plans.show('list')">{{ t('plans.title') }}</button>
+            <button type="button" class="rounded-md border border-line px-3 py-1.5 font-semibold hover:border-act hover:text-act" @click="report.show()">{{ t('report.open') }}</button>
             <PrefsSwitch class="max-sm:flex-1" />
         </header>
 
-        <main class="space-y-6 px-4 py-6 sm:px-6">
+        <main v-if="labels && result" class="px-4 py-6 sm:px-6 print:p-0">
+            <PieceLabels :result="result" :name="unsaved ? '' : opened?.name" @print="printPlan" @close="labels = false" />
+        </main>
+        <main v-show="!labels || !result" class="space-y-6 px-4 py-6 sm:px-6">
             <MaterialPicker v-if="presets.length" :presets="presets" :selected="preset?.key" class="print:hidden" @select="selectPreset" />
 
             <div class="grid items-start gap-6 lg:grid-cols-[minmax(25rem,2fr)_3fr] print:block">
@@ -170,7 +179,7 @@ const commands = computed(() => {
                     </div>
                 </form>
 
-                <ResultPanel id="plan" ref="plan" v-model:bar-price="barPrice" :result="result" :version="version" :stale="stale" :error="error" :material="preset?.key" :saved-as="opened?.name" :unsaved="unsaved" :cut="Boolean(opened?.cut_at)" @run="presets.length ? calculate() : job.loadPresets()" @save="plans.show('save')" @print="printPlan" @export="exportPlan" @cut="job.markCut()" />
+                <ResultPanel id="plan" ref="plan" v-model:bar-price="barPrice" :job="planned" :result="result" :version="version" :stale="stale" :error="error" :material="preset?.key" :saved-as="opened?.name" :unsaved="unsaved" :cut="Boolean(opened?.cut_at)" @run="presets.length ? calculate() : job.loadPresets()" @save="plans.show('save')" @print="printPlan" @export="exportPlan" @labels="labels = true" @use-length="job.useLength" @cut="job.markCut()" />
             </div>
         </main>
 
@@ -178,6 +187,7 @@ const commands = computed(() => {
 
         <QuickFinder ref="finder" :commands="commands" />
         <OffcutStockDialog ref="stock" :suggestions="suggestions" @use="job.useStock" />
+        <ReportDialog ref="report" />
         <PlansDialog
             ref="plans"
             :opened="opened"

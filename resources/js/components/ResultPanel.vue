@@ -4,10 +4,12 @@ import { mm, percent } from '../format';
 import { date, t } from '../kit/i18n';
 import BrandMark from '../kit/BrandMark.vue';
 import PieceStats from '../kit/PieceStats.vue';
+import LengthComparison from './LengthComparison.vue';
 import PlanCost from './PlanCost.vue';
 import ProfilePlan from './ProfilePlan.vue';
 
 const props = defineProps({
+    job: { type: Object, default: null }, // the inputs `result` was calculated from
     result: { type: Object, default: null },
     version: { type: Number, default: 0 }, // changes with every new plan, so its bars are drawn afresh
     stale: Boolean, // the inputs changed after this plan was calculated
@@ -18,7 +20,7 @@ const props = defineProps({
     cut: Boolean, // it was cut, and its offcuts are in the stock
 });
 const barPrice = defineModel('barPrice', { type: [Number, String], default: '' });
-const emit = defineEmits(['run', 'save', 'cut', 'print', 'export']);
+const emit = defineEmits(['run', 'save', 'cut', 'print', 'export', 'labels', 'use-length']);
 
 const stats = computed(() => {
     const { waste_percent, waste_mm, new_bars_used, offcuts_used, reusable_offcuts } = props.result.summary;
@@ -67,6 +69,7 @@ function dismissTip() {
             <p class="me-auto min-w-0 truncate text-sm text-soft" role="status">{{ savedAs && t(unsaved ? 'plans.changed' : 'plans.savedAs', { name: savedAs }) }}</p>
             <button v-if="result" type="button" class="row-action disabled:opacity-50" :disabled="stale" @click="emit('save')">{{ t('plans.saveShort') }}</button>
             <button v-if="result" type="button" class="row-action disabled:opacity-50" :disabled="stale" @click="emit('print')">{{ t('plan.print') }}</button>
+            <button v-if="result" type="button" class="row-action disabled:opacity-50" :disabled="stale" @click="emit('labels')">{{ t('labels.open') }}</button>
             <button v-if="result" type="button" class="row-action disabled:opacity-50" :disabled="stale" @click="emit('export')">Excel</button>
         </div>
 
@@ -86,6 +89,7 @@ function dismissTip() {
         <div v-if="result" class="space-y-1 transition-opacity" :class="{ 'opacity-70': stale }">
             <PieceStats :stats="stats" />
             <PlanCost v-model="barPrice" :result="result" />
+            <LengthComparison v-if="!stale" :key="version" :job="job" :price="barPrice" @use="(length) => emit('use-length', length)" />
 
             <!-- Only a saved plan can be booked: the stock must fit a plan that can be looked up later. -->
             <div v-if="savedAs && !unsaved && !stale" class="flex flex-wrap items-center gap-3 bg-panel px-4 py-2 print:hidden" role="status">

@@ -21,6 +21,9 @@ return [
         'min_offcut' => (int) env('CUTTING_MIN_OFFCUT', 500),
     ],
 
+    // The bar lengths your suppliers sell, in mm. "Which length is cheaper?" compares them (LengthComparison).
+    'lengths_on_offer' => [4000, 4800, 5000, 5800, 6000, 6500, 7000],
+
     // Guard rails for public endpoints, so one request cannot ask for an enormous job.
     'limits' => [
         'max_stock_length' => 12000,
