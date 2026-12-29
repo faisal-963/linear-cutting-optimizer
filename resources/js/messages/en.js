@@ -175,6 +175,9 @@ export default {
         methods: 'Methods compared',
         first_fit_decreasing: 'First Fit (FFD)',
         best_fit_decreasing: 'Best Fit (BFD)',
+        full_bar_first: 'Full Bar First',
+        provenBest: 'Proven: no plan can do it with fewer new bars.',
+        nearBest: 'A better plan could save {bars} at most.',
         settings: '{stock} bars, {kerf} kerf, {trim} trim per end, offcuts from {offcut}',
     },
 

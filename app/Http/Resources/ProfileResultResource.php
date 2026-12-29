@@ -15,6 +15,7 @@ class ProfileResultResource extends JsonResource
             'profile' => $this->profile,
             'algorithm' => $this->algorithm,
             'comparison' => $this->comparison,
+            'fewest_bars' => $this->fewestBars,
             'summary' => new SummaryResource($this->resource),
             'bars' => BarResource::collection($this->bars()),
         ];

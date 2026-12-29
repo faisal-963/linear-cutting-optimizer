@@ -16,6 +16,8 @@ final class ProfileResult
         public readonly string $algorithm,
         private readonly array $bars,
         public readonly array $comparison = [],
+        /** No plan can need fewer new bars than this. */
+        public readonly int $fewestBars = 0,
     ) {}
 
     public function bars(): array

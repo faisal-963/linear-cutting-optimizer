@@ -4,7 +4,7 @@ A Laravel API with a Vue.js frontend that plans how to cut stock lengths (PVC or
 
 The idea comes from production planning for PVC windows, so PVC is the default example and the app includes a small window cut-list helper. The optimiser itself knows nothing about materials.
 
-You pick a material (or enter your own stock and saw settings) and a cut list, optionally with offcuts already in stock. The app groups the pieces by profile, runs two bin-packing heuristics (First Fit Decreasing and Best Fit Decreasing) for each profile, keeps the better plan and draws every bar to scale: pieces, saw kerf, end trim, reusable offcuts and scrap. Rows can be pasted from Excel, every change can be undone, and the job is still there after a refresh.
+You pick a material (or enter your own stock and saw settings) and a cut list, optionally with offcuts already in stock. The app groups the pieces by profile, runs three heuristics for each profile (First Fit Decreasing, Best Fit Decreasing and Full Bar First), keeps the best plan, says whether a better one can exist at all, and draws every bar to scale: pieces, saw kerf, end trim, reusable offcuts and scrap. Rows can be pasted from Excel, every change can be undone, and the job is still there after a refresh.
 
 Built by **Faisal Al-Atasi**, a software engineer who builds ERP and business systems that are accurate, fast and easy to use.
 
@@ -38,7 +38,8 @@ All data in this repository (demo user, cut lists, window deduction rules) is fi
 ## Features
 
 - **1D cutting-stock optimiser** in plain PHP (`app/Services/Cutting`), with no framework dependencies and full unit tests.
-- **Two heuristics per profile**, First Fit Decreasing and Best Fit Decreasing. Both run and the better plan wins: fewest new bars first, then least waste. The response says which algorithm won and how both scored.
+- **Three heuristics per profile:** First Fit Decreasing, Best Fit Decreasing and Full Bar First. All of them run and the best plan wins: fewest new bars first, then least waste. The response says which one won and how each scored.
+- **Proof instead of a promise:** next to the plan stands the number of bars that no plan can go below. When the plan needs exactly that many, it is proven to be the best; when not, it says how many bars could still be saved at most.
 - **Real workshop constraints:** saw kerf, end trim on new bars, minimum reusable offcut length, and existing offcuts used before new bars are opened.
 - **Material presets:** PVC, aluminium, timber and steel, each with typical settings and a sample job. They are plain configuration, so adding a material needs no code.
 - **Per-profile grouping:** a *profile* is any cross-section, such as a window frame, a 45x95 stud or a 40x40 tube. Each one is cut from its own bars.
@@ -62,7 +63,7 @@ All data in this repository (demo user, cut lists, window deduction rules) is fi
 
 Every piece must be cut from a stock bar of the same profile. Each saw cut removes a few millimetres (the **kerf**), and both ends of a new bar are trimmed to remove damaged or out-of-square ends (the **end trim**). A leftover that is long enough is kept as a **reusable offcut**; anything shorter is **scrap**.
 
-This is the one-dimensional cutting-stock problem. Finding a guaranteed optimal plan is NP-hard, so the app uses two well-known greedy heuristics. They are fast, easy to reason about and usually close to optimal for jobs of this size.
+This is the one-dimensional cutting-stock problem. Finding a guaranteed optimal plan is NP-hard, so the app uses three heuristics that are fast and easy to reason about, and then checks how good the result is: a plan that needs no more bars than the lower bound is optimal, and for most workshop jobs that is the case.
 
 ### Anatomy of a bar
 
@@ -80,7 +81,7 @@ This is the one-dimensional cutting-stock problem. Finding a guaranteed optimal 
 
 ### The algorithms
 
-Both heuristics share one loop (`DecreasingFitStrategy`):
+Two of them place one piece at a time and share one loop (`DecreasingFitStrategy`):
 
 1. Sort the pieces **longest first**. Long pieces are the hardest to place, so they are placed while bars are still empty.
 2. Start with the **offcuts in stock** as already-open bars (shortest first). A new bar is opened only when no open bar can take the piece, so offcuts are always used first.
@@ -88,9 +89,22 @@ Both heuristics share one loop (`DecreasingFitStrategy`):
    - **First Fit Decreasing (FFD):** the *first* bar the piece fits on.
    - **Best Fit Decreasing (BFD):** the bar that leaves the *least* length after the cut.
 
-Neither heuristic always beats the other, so both run and the optimiser keeps the plan with **fewer new bars**, then **less waste**. On a tie FFD is kept, because its plans tend to be easier to follow on the saw. Each profile is optimised independently and can have a different winner.
+The third one finishes a bar before it starts the next:
 
-The runtime is O(n · b) for n pieces and b open bars, which is instant for workshop-sized jobs. Requests are capped at 2000 pieces.
+- **Full Bar First** (`FullBarFirst`): take the longest piece that is still waiting, then look for the *combination* of other pieces that fills the rest of the bar best. It does so by building every total that can be reached with the waiting pieces, so it finds tight bars that placing piece by piece misses. The same fill is repeated while there are pieces for it, which also makes the work at the saw easier.
+
+None of them always beats the others, so all run and the optimiser keeps the plan with **fewer new bars**, then **less waste**. On a tie the earlier one in the list is kept, because its plans tend to be easier to follow on the saw. Each profile is optimised independently and can have a different winner.
+
+Requests are capped at 2000 pieces, which take less than a second.
+
+### Is there a better plan?
+
+`FewestBars` calculates how many new bars every plan needs at least, from two arguments that hold whatever the method:
+
+1. **Length:** all pieces with their kerfs have to fit into the bars, even if they could be melted together.
+2. **Count:** if only three pieces of 1900 mm or more fit on a bar, ten of them need four bars.
+
+The larger of the two is `fewest_bars` in the response. A plan with exactly that many bars is proven to be optimal, without trying every plan. The proof is about the number of bars, not about the millimetres of waste.
 
 ### Worked example 1: kerf, trim and offcuts
 
@@ -104,7 +118,7 @@ Cut list (profile *Frame*): 2 × 2100, 2 × 1500, 2 × 1200.
 
 Total: 2 bars, 332 mm waste out of 12 000 mm, which is **2.77 %**, plus one 2068 mm offcut back to stock.
 
-### Worked example 2: why both algorithms run
+### Worked example 2: why all of them run
 
 No kerf or trim, 6000 mm bars, pieces 4200, 2700, 2100, 1200, 900, 900:
 
@@ -112,8 +126,18 @@ No kerf or trim, 6000 mm bars, pieces 4200, 2700, 2100, 1200, 900, 900:
 |---|---|---|
 | First Fit Decreasing | 3 | [4200, 1200] [2700, 2100, 900] [900] |
 | Best Fit Decreasing | **2** | [4200, 900, 900] [2700, 2100, 1200] |
+| Full Bar First | **2** | the same two full bars |
 
-With 4200, 2400, 2100, 1200, 900, 600, 600 it is the other way round: FFD needs 2 bars and BFD needs 3. Both cases are unit tests (`tests/Unit/Cutting/CuttingOptimizerTest.php`).
+With 4200, 2400, 2100, 1200, 900, 600, 600 it is the other way round: FFD needs 2 bars and BFD needs 3.
+
+And with 3000, 2400, 1800, 1800, 1800, 1200 only looking at whole combinations helps:
+
+| Algorithm | Bars | Layout |
+|---|---|---|
+| First Fit and Best Fit Decreasing | 3 | [3000, 2400] [1800, 1800, 1800] [1200] |
+| Full Bar First | **2** | [3000, 1800, 1200] [2400, 1800, 1800] |
+
+The pieces add up to 12 000 mm, so no plan can do it with one bar: two are proven to be the best. All these cases are unit tests (`tests/Unit/Cutting/CuttingOptimizerTest.php`).
 
 ### Material presets
 
@@ -199,8 +223,10 @@ curl -X POST http://localhost:8000/api/optimize \
         "algorithm": "first_fit_decreasing",
         "comparison": [
           { "algorithm": "first_fit_decreasing", "new_bars": 2, "waste_mm": 324 },
-          { "algorithm": "best_fit_decreasing", "new_bars": 2, "waste_mm": 324 }
+          { "algorithm": "best_fit_decreasing", "new_bars": 2, "waste_mm": 324 },
+          { "algorithm": "full_bar_first", "new_bars": 2, "waste_mm": 324 }
         ],
+        "fewest_bars": 2,
         "summary": { "...": "same fields as above, for this profile" },
         "bars": [
           {
@@ -224,7 +250,7 @@ curl -X POST http://localhost:8000/api/optimize \
 }
 ```
 
-`source` is `new_bar` or `offcut`. `remainder` is `none`, `reusable_offcut` or `scrap`. `position` is the distance from the left end of the stock to the start of the piece, which the frontend uses to draw the bar.
+`fewest_bars` is the number of new bars that no plan can go below. `source` is `new_bar` or `offcut`. `remainder` is `none`, `reusable_offcut` or `scrap`. `position` is the distance from the left end of the stock to the start of the piece, which the frontend uses to draw the bar.
 
 ### Window cut list
 
@@ -301,7 +327,8 @@ Tests use an in-memory SQLite database (see `phpunit.xml`). GitHub Actions also 
   - kerf accounting, piece positions, and kerf pushing a piece onto a new bar
   - end trim on both ends, and the oversize-piece error
   - offcuts used first, offcuts of other profiles left alone
-  - FFD winning, BFD winning, the tie rule, and the waste tie-break (tested with injected fake strategies)
+  - each of the three algorithms winning, the tie rule, and the waste tie-break (tested with injected fake strategies)
+  - the lower bound: by length, by count, with kerf and offcuts, and on 200 random jobs never above the plan
   - per-profile grouping
   - the balance invariant on a mixed job
   - window rules: deductions, sash division and rounding, quantity and reference, unknown or too-small windows
@@ -320,7 +347,8 @@ app/
 ├── Services/
 │   ├── Cutting/                    # Pure PHP domain: no Laravel imports
 │   │   ├── CuttingOptimizer.php    # Groups by profile, runs strategies, picks the best plan
-│   │   ├── Strategies/             # PackingStrategy, DecreasingFitStrategy, FFD, BFD
+│   │   ├── FewestBars.php          # The number of bars no plan can go below
+│   │   ├── Strategies/             # PackingStrategy, DecreasingFitStrategy, FFD, BFD, FullBarFirst
 │   │   ├── Bar.php, Cut.php, Piece.php
 │   │   ├── CuttingJob.php, CuttingSettings.php, CutItem.php, StockOffcut.php
 │   │   ├── ProfileResult.php, OptimizationResult.php, SummarisesBars.php
@@ -353,7 +381,7 @@ Dockerfile, docker-compose.yml, docker/entrypoint.sh
 - **Materials are data, not code.** PVC, timber and steel differ only in stock length, kerf and trim, so a material is a config entry instead of a class. Only the window helper is specific to one trade, and the UI shows it only for presets that ask for it.
 - **The domain is framework-free.** The optimiser only takes and returns plain PHP objects, so it can be unit-tested without booting Laravel and reused in a queue job or a CLI command. Laravel concerns stay at the edges: Form Requests validate input and build a `CuttingJob`, and API Resources shape the output.
 - **Domain errors are exceptions rendered in one place.** `CuttingException` has no HTTP or translation knowledge: it carries a message key and its parameters. `bootstrap/app.php` translates it and turns it into a 422 response with the same shape as validation errors, so clients handle both the same way.
-- **Strategy pattern for the heuristics.** FFD and BFD differ only in how they choose a bar, so the shared loop lives in an abstract class. The optimiser receives its strategies through the constructor, which lets tests inject fake strategies to check the selection rule on its own.
+- **Strategy pattern for the heuristics.** FFD and BFD differ only in how they choose a bar, so the shared loop lives in an abstract class. Full Bar First works differently and only implements the interface; adding it changed one line of the optimiser. The optimiser receives its strategies through the constructor, which lets tests inject fake strategies to check the selection rule on its own.
 - **Integers in millimetres.** All lengths are integers, so totals are exact and the invariant `pieces + kerf + trim + remainder = bar` can be checked with `assertSame`.
 - **Deterministic output.** The sort is stable and ties go to the earlier bar or the first strategy, so the same input always gives the same plan. This matters when a plan is printed for the workshop.
 - **Saved plans store input and result.** The input is kept so a plan can be audited or re-run. The result is stored in exactly the API's JSON shape, so the frontend renders saved and live plans the same way. Bar count and waste % are copied into columns for listing and sorting. The server always computes the result itself.
@@ -363,7 +391,7 @@ Dockerfile, docker-compose.yml, docker/entrypoint.sh
 
 ## Roadmap
 
-- Exact solver (e.g. column generation / ILP) for small jobs, compared against the heuristics.
+- An exact solver (e.g. column generation) for the few jobs whose plan is not proven to be the best.
 - Mitre cuts: account for 45° angle waste on welded frame corners.
 - Several stock lengths mixed in one plan (e.g. 5800 and 6500 mm bars).
 

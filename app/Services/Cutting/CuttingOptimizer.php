@@ -6,6 +6,7 @@ use App\Services\Cutting\Exceptions\CuttingException;
 use App\Services\Cutting\Exceptions\PieceTooLongException;
 use App\Services\Cutting\Strategies\BestFitDecreasing;
 use App\Services\Cutting\Strategies\FirstFitDecreasing;
+use App\Services\Cutting\Strategies\FullBarFirst;
 use App\Services\Cutting\Strategies\PackingStrategy;
 
 /**
@@ -14,7 +15,8 @@ use App\Services\Cutting\Strategies\PackingStrategy;
  * Finding the optimal plan is NP-hard, so we use well-known greedy heuristics that are fast and
  * usually close to optimal for window profiles. Each profile is cut from its own bars, so the cut
  * list is grouped by profile and every group is solved independently. For every group, all
- * strategies are run and the best plan wins (fewest new bars, then least waste).
+ * strategies are run and the best plan wins (fewest new bars, then least waste). FewestBars then says
+ * whether any other plan could need fewer bars.
  *
  * Plain PHP on purpose: no framework code, so it is easy to unit test and reuse.
  */
@@ -26,7 +28,7 @@ final class CuttingOptimizer
     /** @param  list<PackingStrategy>|null  $strategies  order matters: on a tie the first strategy wins */
     public function __construct(?array $strategies = null)
     {
-        $this->strategies = $strategies ?? [new FirstFitDecreasing, new BestFitDecreasing];
+        $this->strategies = $strategies ?? [new FirstFitDecreasing, new BestFitDecreasing, new FullBarFirst];
     }
 
     public function optimize(CuttingJob $job): OptimizationResult
@@ -79,7 +81,13 @@ final class CuttingOptimizer
             'waste_mm' => $candidate->wasteLength(),
         ], $candidates);
 
-        return new ProfileResult($profile, $best->algorithm, $best->bars(), $comparison);
+        return new ProfileResult(
+            $profile,
+            $best->algorithm,
+            $best->bars(),
+            $comparison,
+            FewestBars::for($pieces, $offcutLengths, $settings),
+        );
     }
 
     /**

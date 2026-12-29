@@ -10,7 +10,7 @@ Where everything is, and the few rules that hold it together. How the optimiser 
 
 | Feature | Server | Screen (`resources/js`) | Tests |
 |---|---|---|---|
-| Planning a job | `Services/Cutting/CuttingOptimizer`, `Strategies/` | `job.js`, `components/ResultPanel`, `ProfilePlan`, `BarRow` | `Unit/Cutting`, `OptimizeApiTest` |
+| Planning a job | `Services/Cutting/CuttingOptimizer`, `Strategies/`, `FewestBars` (is a better plan possible?) | `job.js`, `components/ResultPanel`, `ProfilePlan`, `BarRow` | `Unit/Cutting`, `OptimizeApiTest` |
 | Materials and samples | `config/cutting.php` | `components/MaterialPicker` | `PresetApiTest` |
 | Window helper | `Services/Cutting/WindowCutListGenerator` | `components/WindowHelper` | `WindowCutListApiTest` |
 | Which bar length is cheaper | `Services/Cutting/LengthComparison` | `components/LengthComparison` | `LengthComparisonTest` |
@@ -23,6 +23,7 @@ Where everything is, and the few rules that hold it together. How the optimiser 
 ## Rules
 
 - **`Services/Cutting` knows no Laravel.** Input is checked before it, output is shaped after it. Its errors carry a message key, and `bootstrap/app.php` turns them into a `422`.
+- **A new algorithm** is a class with `PackingStrategy` and one line in `CuttingOptimizer`. The optimiser compares, so a weak one can never make a plan worse.
 - **All lengths are whole millimetres**, and for every bar `pieces + kerf + trim + remainder = stock length`.
 - **The same input always gives the same plan.**
 - **A saved plan keeps its input and its result.** Once it is marked as cut it cannot change, because the offcut stock and the waste report rest on it.

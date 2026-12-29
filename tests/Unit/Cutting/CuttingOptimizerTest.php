@@ -12,6 +12,7 @@ use App\Services\Cutting\Exceptions\PieceTooLongException;
 use App\Services\Cutting\OptimizationResult;
 use App\Services\Cutting\Piece;
 use App\Services\Cutting\StockOffcut;
+use App\Services\Cutting\Strategies\FullBarFirst;
 use App\Services\Cutting\Strategies\PackingStrategy;
 use PHPUnit\Framework\TestCase;
 
@@ -110,6 +111,37 @@ class CuttingOptimizerTest extends TestCase
         $this->assertCount(1, $result->bars());
     }
 
+    public function test_full_bar_first_wins_when_only_the_right_combination_fits(): void
+    {
+        // Piece by piece gives [3000, 2400] [1800 x 3] [1200]. As combinations: [3000, 1800, 1200] [2400, 1800, 1800].
+        $profile = $this->optimize([
+            new CutItem('Frame', 'A', 3000, 1),
+            new CutItem('Frame', 'B', 2400, 1),
+            new CutItem('Frame', 'C', 1800, 3),
+            new CutItem('Frame', 'D', 1200, 1),
+        ], kerf: 0, trim: 0)->profiles[0];
+
+        $this->assertSame('full_bar_first', $profile->algorithm);
+        $this->assertSame([3, 3, 2], array_column($profile->comparison, 'new_bars'));
+        $this->assertSame(0, $profile->wasteLength());
+        $this->assertSame(2, $profile->fewestBars, 'The plan is proven to be the best possible.');
+    }
+
+    public function test_full_bar_first_uses_offcuts_and_never_cuts_a_piece_twice(): void
+    {
+        $bars = (new FullBarFirst)->pack(
+            array_map(fn (int $length) => new Piece('Frame', $length), [1200, 700, 700, 500, 500]),
+            [1200, 400],
+            new CuttingSettings(6000, 0, 0, 500),
+        );
+
+        // The 1200 fills the longer offcut, nothing fits on the 400, and the rest shares one new bar.
+        $this->assertSame([[1200], [700, 700, 500, 500]], array_map(
+            fn (Bar $bar) => array_map(fn ($cut) => $cut->length, $bar->cuts()),
+            $bars,
+        ));
+    }
+
     public function test_best_fit_wins_when_it_needs_fewer_bars(): void
     {
         // First Fit: [4200,1200] [2700,2100,900] [900] = 3 bars; Best Fit: [4200,900,900] [2700,2100,1200] = 2 bars.
@@ -122,6 +154,7 @@ class CuttingOptimizerTest extends TestCase
         $this->assertSame([
             ['algorithm' => 'first_fit_decreasing', 'new_bars' => 3, 'waste_mm' => 300],
             ['algorithm' => 'best_fit_decreasing', 'new_bars' => 2, 'waste_mm' => 0],
+            ['algorithm' => 'full_bar_first', 'new_bars' => 2, 'waste_mm' => 0],
         ], $profile->comparison);
     }
 

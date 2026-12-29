@@ -176,6 +176,9 @@ export default {
         methods: 'مقارنة الطرق',
         first_fit_decreasing: 'الملاءمة الأولى (FFD)',
         best_fit_decreasing: 'الملاءمة الأفضل (BFD)',
+        full_bar_first: 'ملء العود أولاً',
+        provenBest: 'مثبت: لا توجد خطة تحتاج إلى أعواد جديدة أقل.',
+        nearBest: 'أي خطة أفضل لن توفر أكثر من {bars}.',
         settings: 'أعواد {stock}، سماكة المنشار {kerf}، تشذيب كل طرف {trim}، البواقي الصالحة من {offcut}',
     },
 

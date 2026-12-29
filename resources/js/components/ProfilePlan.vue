@@ -5,10 +5,12 @@ import { t } from '../kit/i18n';
 import { pieceKinds } from '../pieces';
 import BarRow from './BarRow.vue';
 
-/** One profile: how the two methods compared, what to cut, and its bars. */
+/** One profile: how the methods compared, how close the plan is to the best possible, what to cut, and its bars. */
 const props = defineProps({ profile: { type: Object, required: true }, longest: { type: Number, required: true } });
 
 const kinds = computed(() => pieceKinds(props.profile));
+// How many bars a better plan could still save. Plans saved before this was calculated do not have it.
+const possibleSaving = computed(() => (props.profile.fewest_bars === undefined ? null : props.profile.summary.new_bars_used - props.profile.fewest_bars));
 const highlighted = ref(null); // the kind pointed at in the legend; the bars fade all others
 </script>
 
@@ -25,6 +27,9 @@ const highlighted = ref(null); // the kind pointed at in the legend; the bars fa
                     </li>
                 </ul>
             </header>
+            <p v-if="possibleSaving !== null" class="mt-1 text-sm" :class="possibleSaving ? 'text-soft' : 'font-semibold text-act'">
+                {{ possibleSaving ? t('plan.nearBest', { bars: t('plan.bars', { n: possibleSaving }) }) : `✓ ${t('plan.provenBest')}` }}
+            </p>
 
             <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 <li v-for="kind in kinds" :key="kind.key">
